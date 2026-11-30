@@ -1500,6 +1500,25 @@ footer {
     text-overflow: ellipsis;
 }
 
+.playerSourceAttribution {
+    margin-top: 3px;
+    font-size: 10px;
+    line-height: 1.3;
+    color: rgba(255,255,255,.48);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 3px 8px;
+    white-space: normal;
+    overflow: visible;
+}
+
+.playerSourceAttribution a {
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
 .playerControls {
     display: flex;
     align-items: center;
@@ -2030,6 +2049,8 @@ html.barba-leaving #pageShell { opacity:0; }
         <div class="playerArtist" id="playerArtist">
             MusicFinder
         </div>
+
+        <div class="playerSourceAttribution" id="playerSourceAttribution" hidden></div>
 
     </div>
 
@@ -4778,25 +4799,73 @@ async function getPreviewSources(song) {
 }
 
 
-async function findAudiusTrack(song) {
+async function resolveSmartPlayback(song, excludedProviders = []) {
     const artist = song.artists?.[0]?.name || "";
-    if (!song.name || !artist) return null;
+    if (!song.name || !artist) return { provider: "spotify", track: null, spotify_url: null };
 
-    const params = new URLSearchParams({ title: song.name, artist });
+    const params = new URLSearchParams({
+        title: song.name,
+        artist,
+        spotify_track_id: song.id || "",
+        exclude_providers: excludedProviders.join(",")
+    });
     if (Number.isFinite(song.duration_ms) && song.duration_ms > 0) {
         params.set("duration_ms", String(Math.round(song.duration_ms)));
     }
 
     try {
-        const response = await fetch(`${API_BASE}/audius/search?${params.toString()}`);
-        if (!response.ok) return null;
-        const payload = await response.json();
-        const track = payload && payload.track;
-        return track && track.stream_url ? track : null;
+        const response = await fetch(`${API_BASE}/playback/resolve?${params.toString()}`);
+        if (!response.ok) throw new Error(`Playback resolver returned ${response.status}`);
+        return await response.json();
     } catch (error) {
-        console.warn("Audius lookup unavailable; using Spotify fallback.", error);
-        return null;
+        console.warn("Smart playback resolver unavailable.", error);
+        return { provider: "spotify", track: null, spotify_url: song.external_urls?.spotify || null };
     }
+}
+
+
+function clearPlayerSourceAttribution() {
+    const node = document.getElementById("playerSourceAttribution");
+    if (!node) return;
+    node.replaceChildren();
+    node.hidden = true;
+}
+
+
+function setInternetArchiveAttribution(track) {
+    const node = document.getElementById("playerSourceAttribution");
+    if (!node) return;
+
+    const safeUrl = (value, host) => {
+        try {
+            const parsed = new URL(value);
+            return parsed.protocol === "https:" && parsed.hostname === host ? parsed.href : null;
+        } catch (error) {
+            return null;
+        }
+    };
+
+    const archiveUrl = safeUrl(track.archive_url, "archive.org");
+    const licenseUrl = safeUrl(track.license_url, "creativecommons.org");
+    if (!archiveUrl || !licenseUrl) {
+        clearPlayerSourceAttribution();
+        return;
+    }
+
+    const sourceLink = document.createElement("a");
+    sourceLink.href = archiveUrl;
+    sourceLink.target = "_blank";
+    sourceLink.rel = "noopener noreferrer";
+    sourceLink.textContent = "Internet Archive";
+
+    const licenseLink = document.createElement("a");
+    licenseLink.href = licenseUrl;
+    licenseLink.target = "_blank";
+    licenseLink.rel = "noopener noreferrer";
+    licenseLink.textContent = track.license_label || "License";
+
+    node.replaceChildren(sourceLink, document.createTextNode(" · "), licenseLink);
+    node.hidden = false;
 }
 
 
@@ -4862,12 +4931,19 @@ async function loadPlayerSong(song, autoPlay = false) {
     playerTitle.textContent = song.name || "Unknown Song";
     playerArtist.textContent =
         song.artists?.map(a => a.name).join(", ") || "Unknown Artist";
+    clearPlayerSourceAttribution();
     playerCover.src = song.album?.images?.[0]?.url || "";
     playerProgress.value = 0;
     playerMiniFill.style.width = "0%";
     playerCurrentTime.textContent = "0:00";
     playerDuration.textContent = "0:00";
+    playerProgress.value = 0;
+    playerMiniFill.style.width = "0%";
+    playerCurrentTime.textContent = "0:00";
+    playerDuration.textContent = "0:00";
     musicPlayer.classList.add("active");
+    playerPlay.disabled = false;
+    playerPlay.disabled = false;
 
     const sources = await getPreviewSources(song);
 
@@ -4910,8 +4986,9 @@ async function loadSmartPlaybackSong(song) {
     const loadId = ++playerLoadId;
     currentPlaybackProvider = "lookup";
     currentPlaybackSong = song;
+    clearPlayerSourceAttribution();
 
-    // Stop any Spotify iframe before starting the internal audio player.
+    // Keep every provider inside the same MusicFinder player surface.
     const fullPlayerBody = document.getElementById("fullPlayerBody");
     if (fullPlayerBody) fullPlayerBody.innerHTML = "";
     const fullPlayerNote = document.getElementById("fullPlayerNote");
@@ -4933,19 +5010,88 @@ async function loadSmartPlaybackSong(song) {
     playerDuration.textContent = "0:00";
     musicPlayer.classList.add("active");
 
-    const audiusTrack = await findAudiusTrack(song);
-    if (loadId !== playerLoadId) return;
+    const tryProvider = async (track, provider, label) => {
+        if (!track || loadId !== playerLoadId) return "stale";
+        currentPlaybackProvider = provider;
+        playerPlay.disabled = false;
+        currentPreviewSources = [track.stream_url];
+        currentPreviewIndex = 0;
+        playerArtist.textContent = `${artists.join(", ") || "Unknown Artist"} · ${label}`;
+        if (provider === "internet_archive") setInternetArchiveAttribution(track);
+        else clearPlayerSourceAttribution();
+        musicAudio.src = track.stream_url;
+        musicAudio.load();
 
-    if (!audiusTrack) {
-        showSpotifyFallback(song);
+        try {
+            await musicAudio.play();
+            if (loadId === playerLoadId) setPlayerPlaying(true);
+            return "played";
+        } catch (error) {
+            if (loadId !== playerLoadId) return "stale";
+            if (error && error.name === "NotAllowedError") {
+                setPlayerPlaying(false);
+                return "blocked";
+            }
+            console.warn(`${label} stream failed; trying the next provider.`, error);
+            currentPlaybackProvider = "lookup";
+            musicAudio.pause();
+            musicAudio.removeAttribute("src");
+            musicAudio.load();
+            clearPlayerSourceAttribution();
+            return "failed";
+        }
+    };
+
+    const excludedProviders = [];
+    for (let attempt = 0; attempt < 3; attempt++) {
+        const resolution = await resolveSmartPlayback(song, excludedProviders);
+        if (loadId !== playerLoadId) return;
+        const provider = resolution && resolution.provider;
+        const track = resolution && resolution.track;
+        if ((provider === "audius" || provider === "internet_archive") && track?.stream_url) {
+            const result = await tryProvider(
+                track,
+                provider,
+                provider === "audius" ? "Audius" : "Internet Archive"
+            );
+            if (result === "played" || result === "blocked" || result === "stale") return;
+            excludedProviders.push(provider);
+            continue;
+        }
+        showSpotifyFallback(song, resolution?.spotify_url);
+        return;
+    }
+    showSpotifyFallback(song, song.external_urls?.spotify);
+}
+
+
+async function tryInternetArchiveFallback(song) {
+    if (!song) return;
+
+    const loadId = ++playerLoadId;
+    currentPlaybackProvider = "lookup";
+    currentPlaybackSong = song;
+    currentPreviewSources = [];
+    currentPreviewIndex = 0;
+    musicAudio.pause();
+    musicAudio.removeAttribute("src");
+    musicAudio.load();
+
+    const resolution = await resolveSmartPlayback(song, ["audius"]);
+    if (loadId !== playerLoadId) return;
+    const track = resolution?.provider === "internet_archive" ? resolution.track : null;
+    if (!track || !track.stream_url) {
+        showSpotifyFallback(song, resolution?.spotify_url);
         return;
     }
 
-    currentPlaybackProvider = "audius";
-    currentPreviewSources = [audiusTrack.stream_url];
+    const artists = song.artists?.map(a => a.name).filter(Boolean) || [];
+    currentPlaybackProvider = "internet_archive";
+    currentPreviewSources = [track.stream_url];
     currentPreviewIndex = 0;
-    playerArtist.textContent = `${artists.join(", ") || "Unknown Artist"} · Audius`;
-    musicAudio.src = audiusTrack.stream_url;
+    playerArtist.textContent = `${artists.join(", ") || "Unknown Artist"} · Internet Archive`;
+    setInternetArchiveAttribution(track);
+    musicAudio.src = track.stream_url;
     musicAudio.load();
 
     try {
@@ -4957,8 +5103,8 @@ async function loadSmartPlaybackSong(song) {
             setPlayerPlaying(false);
             return;
         }
-        console.warn("Audius stream failed; opening Spotify fallback.", error);
-        showSpotifyFallback(song);
+        console.warn("Internet Archive fallback stream failed; handing off to Spotify.", error);
+        showSpotifyFallback(song, resolution?.spotify_url);
     }
 }
 
@@ -5002,10 +5148,17 @@ musicAudio.addEventListener("pause", () => {
 musicAudio.addEventListener("error", () => {
 
     if (isUnlockSound()) return;
+    if (currentPlaybackProvider === "lookup") return;
 
     if (currentPlaybackProvider === "audius" && currentPlaybackSong) {
-        console.warn("Audius audio element failed; switching to Spotify.");
-        showSpotifyFallback(currentPlaybackSong);
+        console.warn("Audius audio element failed; trying Internet Archive.");
+        tryInternetArchiveFallback(currentPlaybackSong);
+        return;
+    }
+
+    if (currentPlaybackProvider === "internet_archive" && currentPlaybackSong) {
+        console.warn("Internet Archive audio element failed; switching to Spotify handoff.");
+        showSpotifyFallback(currentPlaybackSong, currentPlaybackSong.external_urls?.spotify);
         return;
     }
 
@@ -5189,83 +5342,55 @@ function playTrack(track, queue) {
     playMusicFinderSong(track, Array.isArray(queue) && queue.length ? queue : [track]);
 }
 
-function showSpotifyFallback(song) {
-
+function showSpotifyFallback(song, resolvedSpotifyUrl) {
     if (!song) return;
 
-    // Invalidate any Audius lookup/stream still in progress.
+    // Spotify is an external handoff, never a second embedded player.
     playerLoadId++;
     currentPlaybackProvider = "spotify";
     currentPlaybackSong = song;
-
-    // One shared player surface; full-song provider playback remains a separate source adapter.
+    currentPreviewSources = [];
+    currentPreviewIndex = 0;
     musicAudio.pause();
+    musicAudio.removeAttribute("src");
+    musicAudio.load();
+    setPlayerPlaying(false);
+    playerPlay.disabled = true;
 
     const body = document.getElementById("fullPlayerBody");
     const note = document.getElementById("fullPlayerNote");
+    if (body) body.replaceChildren();
+    if (note) note.textContent = "";
+    musicPlayer.classList.remove("mode-full");
 
     const artists = song.artists?.map(a => a.name).filter(Boolean) || [];
-
-    document.getElementById("fullPlayerTitle").textContent =
-        song.name || "Unknown Song";
-
-    document.getElementById("fullPlayerArtist").textContent =
-        `${artists.join(", ")} · Spotify`;
     playerTitle.textContent = song.name || "Unknown Song";
     playerArtist.textContent = `${artists.join(", ") || "Unknown Artist"} · Spotify`;
     playerCover.src = song.album?.images?.[0]?.url || "";
-    setPlayerMinimized(false, true);
 
-    // Google search: song name + artist + the Persian word for "download"
-    const searchText =
-        `${song.name || ""} ${artists.join(" ")} دانلود`.trim();
+    const node = document.getElementById("playerSourceAttribution");
+    if (node) {
+        node.replaceChildren();
+        const message = document.createElement("span");
+        message.textContent = "Spotify Premium may be required for full playback. Free previews aren't guaranteed and depend on Spotify and track availability.";
+        node.appendChild(message);
 
-    const downloadLink = `
-        <a
-            class="fullPlayerDownload"
-            ${tgDownloadAttrs(song.name, artists.join(", "), song.external_urls?.spotify || (song.id ? "https://open.spotify.com/track/" + song.id : ""))}
-        >
-            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m0 0 4-4m-4 4-4-4M5 19h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            Download via Telegram
-        </a>
-    `;
-
-    if (song.id) {
-
-        body.innerHTML = `
-            <iframe
-                src="https://open.spotify.com/embed/track/${encodeURIComponent(song.id)}?utm_source=generator"
-                height="152"
-                allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
-                loading="lazy"
-            ></iframe>
-            ${playerQueue.length > 1 ? `
-                <div class="fullPlayerQueueControls">
-                    <button type="button" onclick="playQueueRelative(-1)">Previous</button>
-                    <button type="button" onclick="playQueueRelative(1)">Next</button>
-                </div>
-            ` : ""}
-            ${downloadLink}
-        `;
-
-        note.textContent =
-            "Press play on the Spotify player. The full song plays if you're logged in to Spotify (desktop browser), otherwise you'll hear a 30-second preview.";
-
-    } else {
-
-        body.innerHTML = `
-            <div class="fullPlayerLoading">
-                Sorry, this song can't be played here.
-            </div>
-            ${downloadLink}
-        `;
-
-        note.textContent = "";
-
+        const spotifyUrl = /^https:\/\/open\.spotify\.com\/track\/[A-Za-z0-9]{22}(?:\?.*)?$/.test(resolvedSpotifyUrl || "")
+            ? resolvedSpotifyUrl
+            : (/^[A-Za-z0-9]{22}$/.test(song.id || "") ? `https://open.spotify.com/track/${song.id}` : "");
+        if (spotifyUrl) {
+            const link = document.createElement("a");
+            link.href = spotifyUrl;
+            link.target = "_blank";
+            link.rel = "noopener noreferrer";
+            link.textContent = "Open in Spotify";
+            node.appendChild(document.createTextNode(" "));
+            node.appendChild(link);
+        }
+        node.hidden = false;
     }
 
-    musicPlayer.classList.add("mode-full", "active");
-
+    musicPlayer.classList.add("active");
 }
 
 
@@ -5613,7 +5738,8 @@ function showTelegramPanel(query, copied) {
         "Sign out":"خروج","Something went wrong while searching.":"هنگام جستجو مشکلی پیش آمد.",
         "Search failed.":"جستجو ناموفق بود.","Sorry, this song can't be played here.":"متأسفیم، این آهنگ اینجا قابل پخش نیست.",
         "Couldn't play this preview":"پخش این پیش‌نمایش ممکن نشد",
-        "Press play on the Spotify player. The full song plays if you're logged in to Spotify (desktop browser), otherwise you'll hear a 30-second preview.":"روی دکمه پخش Spotify بزنید. اگر در Spotify وارد شده باشید (مرورگر دسکتاپ) آهنگ کامل پخش می‌شود، در غیر این صورت پیش‌نمایش ۳۰ ثانیه‌ای را می‌شنوید.",
+        "Spotify Premium may be required for full playback. Free previews aren't guaranteed and depend on Spotify and track availability.":"برای پخش کامل در Spotify ممکن است به حساب Premium نیاز داشته باشید. پیش‌نمایش رایگان تضمین‌شده نیست و به Spotify و موجود بودن آن آهنگ بستگی دارد.",
+        "Open in Spotify":"باز کردن در Spotify",
         "Start searching for music and MusicFinder will learn what you explore.":"جستجوی موسیقی را شروع کنید تا MusicFinder سلیقه شما را یاد بگیرد.",
         "Search for artists or songs to start building your artist library.":"برای ساختن کتابخانه هنرمندان، هنرمند یا آهنگ جستجو کنید.",
         "TOP RESULT":"نتیجه برتر","YOUR MOST EXPLORED ARTIST":"پربازدیدترین هنرمند شما",

@@ -119,11 +119,11 @@ def test_audius_search_validates_track_metadata(client):
 
 def test_frontend_uses_audius_first_and_keeps_spotify_queue_fallback():
     source = (Path(__file__).resolve().parents[1] / "frontend" / "index.html").read_text(encoding="utf-8")
-    assert "findAudiusTrack(song)" in source
-    assert 'currentPlaybackProvider = "audius"' in source
-    assert "showSpotifyFallback(song)" in source
+    assert "resolveSmartPlayback(song, excludedProviders)" in source
+    assert 'provider === "audius"' in source
+    assert "showSpotifyFallback(song, resolution?.spotify_url)" in source
     assert 'musicPlayer.classList.remove("mode-full")' in source
-    assert "playQueueRelative(-1)" in source
-    assert "playQueueRelative(1)" in source
+    assert '`${API_BASE}/playback/resolve?' in source
+    assert "findAudiusTrack(song)" not in source
     assert "AUDIUS_API_KEY" not in source
     assert '"x-api-key"' not in source

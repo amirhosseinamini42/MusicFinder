@@ -382,6 +382,275 @@ def audius_search(title: str, artist: str, duration_ms: int | None = None):
     return {"provider": "audius", "track": match}
 
 
+# =========================
+# INTERNET ARCHIVE PLAYBACK
+# =========================
+
+INTERNET_ARCHIVE_SEARCH_URL = "https://archive.org/advancedsearch.php"
+INTERNET_ARCHIVE_METADATA_URL = "https://archive.org/metadata"
+INTERNET_ARCHIVE_MAX_RESULTS = 5
+
+
+def _internet_archive_license(license_url):
+    """Return a conservative label only for explicit commercial-compatible licenses."""
+    value = str(license_url or "").strip().lower()
+    patterns = (
+        (r"https?://(?:www\.)?creativecommons\.org/licenses/by/([0-9.]+)/?", "CC BY"),
+        (r"https?://(?:www\.)?creativecommons\.org/licenses/by-sa/([0-9.]+)/?", "CC BY-SA"),
+        (r"https?://(?:www\.)?creativecommons\.org/licenses/by-nd/([0-9.]+)/?", "CC BY-ND"),
+        (r"https?://(?:www\.)?creativecommons\.org/publicdomain/zero/([0-9.]+)/?", "CC0"),
+    )
+    for pattern, label in patterns:
+        if re.fullmatch(pattern, value):
+            return label
+    return None
+
+
+def _internet_archive_values(value):
+    if isinstance(value, (list, tuple, set)):
+        return [str(item).strip() for item in value if isinstance(item, (str, int, float)) and str(item).strip()]
+    if isinstance(value, (str, int, float)) and str(value).strip():
+        return [str(value).strip()]
+    return []
+
+
+def _internet_archive_duration(value):
+    if isinstance(value, (int, float)) and not isinstance(value, bool) and value > 0:
+        return float(value)
+    if not isinstance(value, str):
+        return None
+    value = value.strip()
+    try:
+        seconds = float(value)
+        return seconds if seconds > 0 else None
+    except ValueError:
+        pass
+    parts = value.split(":")
+    if len(parts) not in (2, 3):
+        return None
+    try:
+        numbers = [float(part) for part in parts]
+    except ValueError:
+        return None
+    if any(number < 0 for number in numbers):
+        return None
+    seconds = numbers[-1] + numbers[-2] * 60
+    if len(numbers) == 3:
+        seconds += numbers[0] * 3600
+    return seconds if seconds > 0 else None
+
+
+def _internet_archive_audio_file(files):
+    candidates = []
+    for item in files if isinstance(files, list) else []:
+        if not isinstance(item, dict):
+            continue
+        name = item.get("name")
+        if not isinstance(name, str) or not name.lower().endswith(".mp3"):
+            continue
+        if "/" in name or "\\" in name or str(item.get("private", "")).lower() in ("true", "1"):
+            continue
+        size = item.get("size")
+        try:
+            if size is not None and int(size) <= 0:
+                continue
+        except (TypeError, ValueError):
+            continue
+        candidates.append(item)
+    if not candidates:
+        return None
+    candidates.sort(key=lambda item: (item.get("source") != "original", len(item.get("name", ""))))
+    return candidates[0]
+
+
+def _pick_internet_archive_match(items, title, artist, duration_ms=None):
+    wanted_title = _audius_compare_text(title)
+    wanted_artist = _audius_compare_text(artist)
+    if not wanted_title or not wanted_artist:
+        return None
+
+    wanted_duration = duration_ms / 1000 if duration_ms else None
+    candidates = []
+    for item in items[:INTERNET_ARCHIVE_MAX_RESULTS]:
+        if not isinstance(item, dict):
+            continue
+        identifier = item.get("identifier")
+        if not isinstance(identifier, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,80}", identifier):
+            continue
+
+        if _audius_compare_text(item.get("title")) != wanted_title:
+            continue
+        creators = _internet_archive_values(item.get("creator"))
+        if wanted_artist not in {_audius_compare_text(value) for value in creators}:
+            continue
+        license_urls = _internet_archive_values(item.get("licenseurl"))
+        license_url = next((value for value in license_urls if _internet_archive_license(value)), None)
+        license_label = _internet_archive_license(license_url)
+        if not license_label:
+            continue
+        rights_text = " ".join(_internet_archive_values(item.get("rights"))).lower()
+        if re.search(r"non[- ]?commercial|no commercial use|not for commercial use|commercial use prohibited|all rights reserved", rights_text):
+            continue
+        if item.get("mediatype") and str(item.get("mediatype")).lower() != "audio":
+            continue
+        candidates.append((item, license_label))
+
+    if not candidates:
+        return None
+
+    def fetch_metadata(candidate):
+        identifier = candidate[0]["identifier"]
+        try:
+            response = requests.get(
+                f"{INTERNET_ARCHIVE_METADATA_URL}/{identifier}",
+                timeout=4,
+            )
+            response.raise_for_status()
+            return response.json()
+        except (requests.RequestException, ValueError, TypeError):
+            return None
+
+    with ThreadPoolExecutor(max_workers=min(5, len(candidates))) as pool:
+        metadata_payloads = list(pool.map(fetch_metadata, candidates))
+
+    for (item, _search_license_label), payload in zip(candidates, metadata_payloads):
+        identifier = item["identifier"]
+        if not isinstance(payload, dict) or not isinstance(payload.get("metadata"), dict):
+            continue
+        metadata = payload["metadata"]
+        if str(metadata.get("mediatype", "")).lower() != "audio":
+            continue
+        if _audius_compare_text(metadata.get("title")) != wanted_title:
+            continue
+        metadata_creators = _internet_archive_values(metadata.get("creator"))
+        matched_creator = next((value for value in metadata_creators if _audius_compare_text(value) == wanted_artist), None)
+        if not matched_creator:
+            continue
+
+        metadata_license_urls = _internet_archive_values(metadata.get("licenseurl"))
+        metadata_license_url = next((value for value in metadata_license_urls if _internet_archive_license(value)), None)
+        metadata_license_label = _internet_archive_license(metadata_license_url)
+        if not metadata_license_label:
+            continue
+
+        rights_text = " ".join(_internet_archive_values(metadata.get("rights"))).lower()
+        if re.search(r"non[- ]?commercial|no commercial use|not for commercial use|commercial use prohibited|all rights reserved", rights_text):
+            continue
+
+        audio_file = _internet_archive_audio_file(payload.get("files"))
+        if not audio_file:
+            continue
+
+        duration = _internet_archive_duration(metadata.get("length"))
+        if duration is None:
+            duration = _internet_archive_duration(audio_file.get("length"))
+        if wanted_duration is not None:
+            if duration is None:
+                continue
+            tolerance = max(10.0, wanted_duration * 0.04)
+            if abs(duration - wanted_duration) > tolerance:
+                continue
+
+        filename = audio_file["name"]
+        safe_license_url = re.sub(r"^http://", "https://", metadata_license_url, flags=re.IGNORECASE)
+        safe_license_url = safe_license_url.replace("https://www.creativecommons.org/", "https://creativecommons.org/")
+        return {
+            "id": identifier,
+            "title": str(metadata.get("title") or title)[:200],
+            "artist": matched_creator,
+            "duration": duration,
+            "file_format": str(audio_file.get("format") or "MP3")[:60],
+            "stream_url": f"https://archive.org/download/{identifier}/{quote(filename, safe='')}",
+            "archive_url": f"https://archive.org/details/{identifier}",
+            "license_url": safe_license_url,
+            "license_label": metadata_license_label,
+        }
+    return None
+
+
+@app.get("/internet-archive/search")
+def internet_archive_search(title: str, artist: str, duration_ms: int | None = None):
+    title = (title or "").strip()[:200]
+    artist = (artist or "").strip()[:200]
+    if not title or not artist:
+        raise HTTPException(status_code=400, detail={"code": "invalid_track_metadata"})
+    if duration_ms is not None and not 0 < duration_ms <= 3_600_000:
+        raise HTTPException(status_code=400, detail={"code": "invalid_duration"})
+
+    def phrase(value):
+        return '"' + value.replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+    query = f"mediatype:audio AND title:{phrase(title)} AND creator:{phrase(artist)}"
+    try:
+        response = requests.get(
+            INTERNET_ARCHIVE_SEARCH_URL,
+            params={
+                "q": query,
+                "fl[]": ["identifier", "title", "creator", "licenseurl", "rights", "mediatype"],
+                "rows": INTERNET_ARCHIVE_MAX_RESULTS,
+                "page": 1,
+                "output": "json",
+            },
+            timeout=5,
+        )
+        response.raise_for_status()
+        payload = response.json()
+        docs = (payload.get("response") or {}).get("docs", []) if isinstance(payload, dict) else []
+        if not isinstance(docs, list):
+            raise ValueError("Internet Archive search response is malformed")
+    except (requests.RequestException, ValueError, TypeError) as error:
+        print("Internet Archive search failed:", type(error).__name__)
+        raise HTTPException(status_code=502, detail={"code": "internet_archive_unavailable"})
+
+    match = _pick_internet_archive_match(docs, title, artist, duration_ms)
+    return {"provider": "internet_archive", "track": match}
+
+
+@app.get("/playback/resolve")
+def resolve_playback(
+    title: str,
+    artist: str,
+    duration_ms: int | None = None,
+    spotify_track_id: str | None = None,
+    exclude_providers: str = "",
+):
+    """Resolve one playable source in priority order; Spotify is an external handoff only."""
+    title = (title or "").strip()[:200]
+    artist = (artist or "").strip()[:200]
+    if not title or not artist:
+        raise HTTPException(status_code=400, detail={"code": "invalid_track_metadata"})
+    if duration_ms is not None and not 0 < duration_ms <= 3_600_000:
+        raise HTTPException(status_code=400, detail={"code": "invalid_duration"})
+
+    excluded = {item.strip().lower() for item in (exclude_providers or "").split(",") if item.strip()}
+    spotify_url = None
+    if spotify_track_id and re.fullmatch(r"[A-Za-z0-9]{22}", spotify_track_id):
+        spotify_url = f"https://open.spotify.com/track/{spotify_track_id}"
+
+    # Add standard stream providers here; the frontend consumes the same normalized track shape.
+    provider_resolvers = (
+        ("audius", audius_search),
+        ("internet_archive", internet_archive_search),
+    )
+    for provider_name, resolver in provider_resolvers:
+        if provider_name in excluded:
+            continue
+        try:
+            result = resolver(title, artist, duration_ms)
+            if result.get("track"):
+                return {**result, "spotify_url": spotify_url}
+        except HTTPException:
+            # A missing key, no exact match, or provider outage must not block later providers.
+            pass
+
+    return {
+        "provider": "spotify",
+        "track": None,
+        "spotify_url": spotify_url,
+        "fallback_reason": "no_full_stream_available",
+    }
+
+
 def _lyrics_rate_ok(client_ip):
 
     now = time.time()

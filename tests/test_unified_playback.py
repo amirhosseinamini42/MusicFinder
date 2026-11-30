@@ -113,3 +113,4 @@ def test_frontend_uses_backend_resolver_and_has_no_spotify_embed_player():
     assert 'link.textContent = "Open in Spotify"' in source
     assert '"Spotify Premium may be required for full playback.' in source
     assert '"باز کردن در Spotify"' in source
+    assert ".musicPlayer.minimized .playerSourceAttribution { display:none !important; }" in source

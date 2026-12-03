@@ -28,7 +28,47 @@ assert.match(home, /\["admin", "owner"\]\.includes\(admin\.role\)/);
 assert.match(admin, /href="\/"[^>]*aria-label="Back to MusicFinder website"/);
 assert.match(home, /class="playerFullContent" id="fullPlayer"/);
 assert.doesNotMatch(home, /<div class="fullPlayer" id="fullPlayer">/);
-assert.match(home, /musicPlayer\.classList\.add\("mode-full", "active"\)/);
+const unavailableState = home.match(/function showPlaybackUnavailable\(song\) \{[\s\S]*?\n\}/);
+assert.ok(unavailableState, "the unified player has a clear no-source state");
+assert.match(unavailableState[0], /musicPlayer\.classList\.remove\("mode-full"\)/,
+    "unavailable state exits the legacy full-player layout");
+assert.match(unavailableState[0], /musicPlayer\.classList\.add\("active"\)/,
+    "unavailable state keeps the single player visible");
+assert.doesNotMatch(unavailableState[0], /iframe|spotify/i,
+    "unavailable state does not create a second embedded player or external provider handoff");
+assert.match(home, /function playPreviewFromModal\(\)[\s\S]*?loadPlayerSong\(song, true\)/,
+    "Details restores a separate Play preview action");
+assert.match(home, /function loadPlayerSong\(song, autoPlay = false\)[\s\S]*?currentPlaybackProvider = "preview"/,
+    "preview playback has its own provider state instead of inheriting a stale stream provider");
+assert.doesNotMatch(home, /\/api\/preview/,
+    "preview lookup no longer calls the nonexistent legacy endpoint");
+assert.match(home, /getPreviewFromItunes\(song\)/,
+    "missing Spotify preview URLs fall back to Apple's preview catalog");
+assert.match(home, /@media \(max-width: 700px\)[\s\S]*?safe-area-inset-bottom/,
+    "touch-first player layout accounts for mobile safe areas");
+assert.match(home, /playerButton \{ width: 44px; height: 44px; \}/,
+    "mobile player controls meet a 44px touch target");
+assert.match(home, /data-glass-preset="ios26"/);
+assert.match(home, /\/vendor\/liquid-glass\/liquid-glass\.css/);
+assert.match(home, /\/vendor\/liquid-glass\/liquid-glass\.js/);
+assert.match(home, /function applyLiquidGlass\(root = document\)/);
+assert.match(home, /element\.classList\.add\("glass", "glass-button"\)/);
+assert.match(home, /data-glass-interactive/);
+assert.match(home, /data-glass-tint", "#d99a50"/);
+assert.ok(fs.existsSync("frontend/vendor/liquid-glass/LICENSE"), "Liquid Glass's MIT license is bundled");
+assert.ok(fs.existsSync("frontend/vendor/liquid-glass/liquid-glass.css"), "Liquid Glass styles are vendored locally");
+assert.ok(fs.existsSync("frontend/vendor/liquid-glass/liquid-glass.js"), "Liquid Glass runtime is vendored locally");
+assert.match(fs.readFileSync("frontend/vendor/liquid-glass/liquid-glass.js", "utf8"), /const VERSION = '1\.3\.0'/);
+assert.doesNotMatch(home, /vendor\/fluidkit/);
+assert.match(home, /async function toggleDetailsAlbum\(albumId\)/,
+    "song Details can expand its own album tracklist");
+assert.match(home, /`\$\{API_BASE\}\/album\/\$\{encodeURIComponent\(albumId\)\}\/tracks`/,
+    "Details uses a separate endpoint so the existing Albums section contract stays unchanged");
+assert.match(home, /function playDetailsAlbumTrack\(index\)/,
+    "album tracks in Details use the unified player");
+assert.match(home, /id="detailsAlbumTracks"/);
+assert.match(home, /async function openAlbum\(id\)/,
+    "the existing Albums section flow remains in place");
 assert.match(home, /id="playerClose"/);
 assert.match(home, /musicPlayer\.minimized/);
 assert.match(home, /id="mf-player-layout"/);

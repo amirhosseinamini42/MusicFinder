@@ -18,14 +18,13 @@ def test_playback_resolver_prefers_audius_and_returns_one_source(monkeypatch):
     monkeypatch.setattr(main, "audius_search", audius)
     monkeypatch.setattr(main, "internet_archive_search", archive)
     response = TestClient(main.app).get("/playback/resolve", params={
-        "title": "Example Song", "artist": "Example Artist", "spotify_track_id": "A" * 22
+        "title": "Example Song", "artist": "Example Artist"
     })
 
     assert response.status_code == 200
     assert response.json() == {
         "provider": "audius",
         "track": audius_track,
-        "spotify_url": f"https://open.spotify.com/track/{'A' * 22}",
     }
     assert calls == ["audius"]
 
@@ -50,18 +49,17 @@ def test_playback_resolver_falls_through_to_internet_archive(monkeypatch):
     assert response.json()["track"] == archive_track
 
 
-def test_playback_resolver_returns_spotify_handoff_when_no_full_source(monkeypatch):
+def test_playback_resolver_returns_unavailable_when_no_full_source(monkeypatch):
     monkeypatch.setattr(main, "audius_search", lambda *args: {"provider": "audius", "track": None})
     monkeypatch.setattr(main, "internet_archive_search", lambda *args: {"provider": "internet_archive", "track": None})
     response = TestClient(main.app).get("/playback/resolve", params={
-        "title": "Example Song", "artist": "Example Artist", "spotify_track_id": "B" * 22
+        "title": "Example Song", "artist": "Example Artist"
     })
 
     assert response.status_code == 200
     assert response.json() == {
-        "provider": "spotify",
+        "provider": "unavailable",
         "track": None,
-        "spotify_url": f"https://open.spotify.com/track/{'B' * 22}",
         "fallback_reason": "no_full_stream_available",
     }
 
@@ -84,7 +82,7 @@ def test_playback_resolver_skips_previously_failed_provider(monkeypatch):
     })
 
     assert response.status_code == 200
-    assert response.json()["provider"] == "spotify"
+    assert response.json()["provider"] == "unavailable"
     assert calls == ["internet_archive"]
 
 
@@ -108,9 +106,12 @@ def test_frontend_uses_backend_resolver_and_has_no_spotify_embed_player():
     assert '`${API_BASE}/playback/resolve?' in source
     assert "findAudiusTrack(song)" not in source
     assert "findInternetArchiveTrack(song)" not in source
-    assert "open.spotify.com/embed/track" not in source
-    assert 'message.textContent = "Spotify Premium may be required for full playback.' in source
-    assert 'link.textContent = "Open in Spotify"' in source
-    assert '"Spotify Premium may be required for full playback.' in source
-    assert '"باز کردن در Spotify"' in source
+    assert "open.spotify.com" not in source
+    assert "api.spotify.com" not in source
+    assert "accounts.spotify.com" not in source
+    assert 'message.textContent = "This track isn\'t available for full streaming inside MusicFinder.' in source
+    assert 'function showPlaybackUnavailable(song)' in source
+    assert '"This track isn\'t available for full streaming inside MusicFinder.' in source
+    assert 'function playPreviewFromModal()' in source
+    assert 'function loadPlayerSong(song, autoPlay = false)' in source
     assert ".musicPlayer.minimized .playerSourceAttribution { display:none !important; }" in source

@@ -5,7 +5,6 @@ from dotenv import load_dotenv
 from urllib.parse import quote
 import os
 import requests
-import base64
 import re
 import time
 import unicodedata
@@ -42,55 +41,69 @@ app.include_router(agent_router)
 app.include_router(library_router)
 
 # =========================
-# SPOTIFY CONFIG
+# PUBLIC MUSIC METADATA (iTunes Search API)
 # =========================
 
-CLIENT_ID = os.getenv("SPOTIFY_CLIENT_ID")
-CLIENT_SECRET = os.getenv("SPOTIFY_CLIENT_SECRET")
+ITUNES_API = "https://itunes.apple.com"
 
 
-def get_access_token():
-
-    if not CLIENT_ID or not CLIENT_SECRET:
-        raise HTTPException(
-            status_code=500,
-            detail="Spotify credentials are missing."
-        )
-
-    auth_string = f"{CLIENT_ID}:{CLIENT_SECRET}"
-
-    auth_bytes = auth_string.encode("utf-8")
-
-    auth_base64 = base64.b64encode(
-        auth_bytes
-    ).decode("utf-8")
-
+def _itunes_get(path, params):
     try:
-
-        response = requests.post(
-            "https://accounts.spotify.com/api/token",
-            headers={
-                "Authorization": f"Basic {auth_base64}",
-                "Content-Type": "application/x-www-form-urlencoded",
-            },
-            data={
-                "grant_type": "client_credentials"
-            },
-            timeout=20,
-        )
-
+        response = requests.get(f"{ITUNES_API}/{path.lstrip('/')}", params=params, timeout=15)
         response.raise_for_status()
+        payload = response.json()
+        return payload if isinstance(payload, dict) else {}
+    except (requests.RequestException, ValueError) as error:
+        print("Music metadata lookup failed:", type(error).__name__)
+        raise HTTPException(status_code=502, detail="Music metadata service is unavailable.")
 
-        return response.json()["access_token"]
 
-    except requests.RequestException as error:
+def _itunes_track(item):
+    artist_id = item.get("artistId")
+    collection_id = item.get("collectionId")
+    artist = {
+        "id": str(artist_id) if artist_id else "",
+        "name": item.get("artistName") or "Unknown Artist",
+        "external_urls": {"itunes": item.get("artistViewUrl") or item.get("artistLinkUrl") or ""},
+    }
+    album = {
+        "id": str(collection_id) if collection_id else "",
+        "name": item.get("collectionName") or "Unknown Album",
+        "images": ([{"url": item.get("artworkUrl100", "").replace("100x100", "600x600")}] if item.get("artworkUrl100") else []),
+        "release_date": item.get("releaseDate", "")[:10],
+        "external_urls": {"itunes": item.get("collectionViewUrl") or ""},
+    }
+    return {
+        "id": str(item.get("trackId") or ""),
+        "name": item.get("trackName") or item.get("collectionName") or "Untitled",
+        "artists": [artist],
+        "album": album,
+        "duration_ms": item.get("trackTimeMillis") or 0,
+        "preview_url": item.get("previewUrl") or None,
+        "external_urls": {"itunes": item.get("trackViewUrl") or ""},
+        "popularity": 0,
+        "explicit": bool(item.get("trackExplicitness") == "explicit"),
+    }
 
-        print("Spotify authentication error:", error)
 
-        raise HTTPException(
-            status_code=502,
-            detail="Could not authenticate with Spotify."
-        )
+def _itunes_artist(item):
+    return {
+        "id": str(item.get("artistId") or item.get("trackId") or ""),
+        "name": item.get("artistName") or item.get("trackName") or "Unknown Artist",
+        "images": ([{"url": item.get("artworkUrl100", "").replace("100x100", "600x600")}] if item.get("artworkUrl100") else []),
+        "external_urls": {"itunes": item.get("artistLinkUrl") or ""},
+    }
+
+
+def _itunes_album(item):
+    return {
+        "id": str(item.get("collectionId") or item.get("trackId") or ""),
+        "name": item.get("collectionName") or item.get("trackName") or "Unknown Album",
+        "images": ([{"url": item.get("artworkUrl100", "").replace("100x100", "600x600")}] if item.get("artworkUrl100") else []),
+        "release_date": item.get("releaseDate", "")[:10],
+        "artists": [{"id": str(item.get("artistId") or ""), "name": item.get("artistName") or "Unknown Artist", "external_urls": {}}],
+        "external_urls": {"itunes": item.get("collectionViewUrl") or ""},
+    }
 
 
 # =========================
@@ -178,46 +191,32 @@ def search_music(q: str):
             detail="Search query cannot be empty."
         )
 
-    token = get_access_token()
-
-    try:
-
-        response = requests.get(
-            "https://api.spotify.com/v1/search",
-            headers={
-                "Authorization": f"Bearer {token}"
-            },
-            params={
-                "q": q,
-                "type": "track,artist,album",
-                "limit": 10,
-            },
-            timeout=20,
-        )
-
-        response.raise_for_status()
-
-        return response.json()
-
-    except requests.RequestException as error:
-
-        print("Spotify search error:", error)
-
-        raise HTTPException(
-            status_code=502,
-            detail="Spotify search failed."
-        )
+    catalog_queries = (
+        {"term": q.strip(), "media": "music", "entity": "song", "limit": 50, "country": "US"},
+        {"term": q.strip(), "entity": "musicArtist", "limit": 20, "country": "US"},
+        {"term": q.strip(), "entity": "album", "limit": 25, "country": "US"},
+    )
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        songs_data, artists_data, albums_data = list(pool.map(lambda params: _itunes_get("search", params), catalog_queries))
+    songs = songs_data.get("results", [])
+    artists = artists_data.get("results", [])
+    albums = albums_data.get("results", [])
+    return {
+        "tracks": {"items": [_itunes_track(item) for item in songs if item.get("trackId")], "total": len(songs)},
+        "artists": {"items": [_itunes_artist(item) for item in artists if item.get("artistId")], "total": len(artists)},
+        "albums": {"items": [_itunes_album(item) for item in albums if item.get("collectionId")], "total": len(albums)},
+        "provider": "itunes",
+    }
 
 
 # =========================
 # LYRICS SEARCH
 # =========================
 #
-# Finds songs from a fragment of their lyrics. Spotify cannot search lyric text, so
+# Finds songs from a fragment of their lyrics. The lyric provider supplies title and artist only;
 # the lyric lookup uses the Musixmatch API (free developer plan, API key required).
 # Only song metadata (title / artist) is read from Musixmatch - no lyric text is
-# requested, stored or returned. Each match is then resolved to a real Spotify track
-# so results work with the existing cards and player.
+# requested, stored or returned. Each match is resolved against the independent public music catalog.
 #
 # Env (server side only, never sent to the browser). Use ONE of them:
 #   AUDD_API_TOKEN      - AudD findLyrics (used first when set)
@@ -440,6 +439,21 @@ def _internet_archive_duration(value):
     return seconds if seconds > 0 else None
 
 
+def _internet_archive_title_matches(value, title, artist):
+    """Accept exact titles and the common 'Artist - Title' archive naming form."""
+    normalized_value = _audius_compare_text(value)
+    wanted_title = _audius_compare_text(title)
+    wanted_artist = _audius_compare_text(artist)
+    if not normalized_value or not wanted_title or not wanted_artist:
+        return False
+    if normalized_value == wanted_title:
+        return True
+    return normalized_value in {
+        f"{wanted_artist} {wanted_title}",
+        f"{wanted_title} {wanted_artist}",
+    }
+
+
 def _internet_archive_audio_file(files):
     candidates = []
     for item in files if isinstance(files, list) else []:
@@ -478,7 +492,7 @@ def _pick_internet_archive_match(items, title, artist, duration_ms=None):
         if not isinstance(identifier, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,80}", identifier):
             continue
 
-        if _audius_compare_text(item.get("title")) != wanted_title:
+        if not _internet_archive_title_matches(item.get("title"), title, artist):
             continue
         creators = _internet_archive_values(item.get("creator"))
         if wanted_artist not in {_audius_compare_text(value) for value in creators}:
@@ -520,7 +534,7 @@ def _pick_internet_archive_match(items, title, artist, duration_ms=None):
         metadata = payload["metadata"]
         if str(metadata.get("mediatype", "")).lower() != "audio":
             continue
-        if _audius_compare_text(metadata.get("title")) != wanted_title:
+        if not _internet_archive_title_matches(metadata.get("title"), title, artist):
             continue
         metadata_creators = _internet_archive_values(metadata.get("creator"))
         matched_creator = next((value for value in metadata_creators if _audius_compare_text(value) == wanted_artist), None)
@@ -611,10 +625,9 @@ def resolve_playback(
     title: str,
     artist: str,
     duration_ms: int | None = None,
-    spotify_track_id: str | None = None,
     exclude_providers: str = "",
 ):
-    """Resolve one playable source in priority order; Spotify is an external handoff only."""
+    """Resolve a full stream from independent providers, with no external streaming handoff."""
     title = (title or "").strip()[:200]
     artist = (artist or "").strip()[:200]
     if not title or not artist:
@@ -623,10 +636,6 @@ def resolve_playback(
         raise HTTPException(status_code=400, detail={"code": "invalid_duration"})
 
     excluded = {item.strip().lower() for item in (exclude_providers or "").split(",") if item.strip()}
-    spotify_url = None
-    if spotify_track_id and re.fullmatch(r"[A-Za-z0-9]{22}", spotify_track_id):
-        spotify_url = f"https://open.spotify.com/track/{spotify_track_id}"
-
     # Add standard stream providers here; the frontend consumes the same normalized track shape.
     provider_resolvers = (
         ("audius", audius_search),
@@ -638,15 +647,14 @@ def resolve_playback(
         try:
             result = resolver(title, artist, duration_ms)
             if result.get("track"):
-                return {**result, "spotify_url": spotify_url}
+                return result
         except HTTPException:
             # A missing key, no exact match, or provider outage must not block later providers.
             pass
 
     return {
-        "provider": "spotify",
+        "provider": "unavailable",
         "track": None,
-        "spotify_url": spotify_url,
         "fallback_reason": "no_full_stream_available",
     }
 
@@ -819,43 +827,20 @@ def _find_lyrics_matches(query):
     return _musixmatch_search(query), "musixmatch"
 
 
-def _spotify_lookup(token, name, artist):
-    """Returns (track_or_None, lookup_failed)."""
-
+def _music_catalog_lookup(name, artist):
+    """Resolve lyric matches against the independent iTunes catalog."""
     try:
-
-        response = requests.get(
-            "https://api.spotify.com/v1/search",
-            headers={
-                "Authorization": f"Bearer {token}"
-            },
-            params={
-                "q": f'track:"{name.replace(chr(34), " ")}" artist:"{artist.replace(chr(34), " ")}"',
-                "type": "track",
-                "limit": 5,
-            },
-            timeout=10,
-        )
-
-        response.raise_for_status()
-
-        items = response.json().get("tracks", {}).get("items", [])
-
-    except (requests.RequestException, ValueError):
-
+        items = _itunes_get("search", {"term": f"{name} {artist}", "media": "music", "entity": "song", "limit": 8, "country": "US"}).get("results", [])
+    except HTTPException:
         return None, True
 
     wanted_title = _normalize(name)
     wanted_artist = _normalize(artist)
 
-    for item in items:
-
+    for raw_item in items:
+        item = _itunes_track(raw_item)
         title = _normalize(item.get("name"))
-
-        artists = [
-            _normalize(a.get("name"))
-            for a in item.get("artists", [])
-        ]
+        artists = [_normalize(a.get("name")) for a in item.get("artists", [])]
 
         title_ok = bool(title and wanted_title) and (
             title == wanted_title
@@ -911,13 +896,11 @@ def search_by_lyrics(q: str, request: Request):
 
     if matches:
 
-        token = get_access_token()
-
         with ThreadPoolExecutor(max_workers=5) as pool:
 
             outcomes = list(
                 pool.map(
-                    lambda m: _spotify_lookup(token, m["name"], m["artist"]),
+                    lambda m: _music_catalog_lookup(m["name"], m["artist"]),
                     matches
                 )
             )
@@ -965,50 +948,19 @@ def search_by_lyrics(q: str, request: Request):
 
 @app.get("/artist/{artist_id}")
 def get_artist(artist_id: str):
-
-    token = get_access_token()
-
-    try:
-
-        response = requests.get(
-            f"https://api.spotify.com/v1/artists/{artist_id}",
-            headers={
-                "Authorization": f"Bearer {token}"
-            },
-            timeout=20,
-        )
-
-        response.raise_for_status()
-
-        data = response.json()
-
-        images = data.get("images", [])
-
-        return {
-            "id": data.get("id"),
-            "name": data.get("name"),
-            "genres": data.get("genres", []),
-            "image": (
-                images[0].get("url")
-                if images
-                else None
-            ),
-            "spotify_url": (
-                data.get(
-                    "external_urls",
-                    {}
-                ).get("spotify")
-            ),
-        }
-
-    except requests.RequestException as error:
-
-        print("Spotify artist error:", error)
-
-        raise HTTPException(
-            status_code=502,
-            detail="Could not load artist."
-        )
+    if not artist_id.isdigit():
+        raise HTTPException(status_code=400, detail="Invalid artist id.")
+    data = _itunes_get("lookup", {"id": artist_id, "entity": "musicArtist"}).get("results", [])
+    item = next((entry for entry in data if entry.get("wrapperType") == "artist"), None)
+    if not item:
+        raise HTTPException(status_code=404, detail="Artist not found.")
+    return {
+        "id": str(item.get("artistId") or artist_id),
+        "name": item.get("artistName") or "Unknown Artist",
+        "genres": [item.get("primaryGenreName")] if item.get("primaryGenreName") else [],
+        "image": None,
+        "catalog_url": item.get("artistLinkUrl") or "",
+    }
 
 
 # =========================
@@ -1017,35 +969,11 @@ def get_artist(artist_id: str):
 
 @app.get("/artist/{artist_id}/albums")
 def get_artist_albums(artist_id: str):
-
-    token = get_access_token()
-
-    try:
-
-        response = requests.get(
-            f"https://api.spotify.com/v1/artists/{artist_id}/albums",
-            headers={
-                "Authorization": f"Bearer {token}"
-            },
-            params={
-                "include_groups": "album,single,compilation",
-                "limit": 20,
-            },
-            timeout=20,
-        )
-
-        response.raise_for_status()
-
-        return response.json()
-
-    except requests.RequestException as error:
-
-        print("Spotify albums error:", error)
-
-        raise HTTPException(
-            status_code=502,
-            detail="Could not load artist albums."
-        )
+    if not artist_id.isdigit():
+        raise HTTPException(status_code=400, detail="Invalid artist id.")
+    items = _itunes_get("lookup", {"id": artist_id, "entity": "album", "limit": 200}).get("results", [])
+    albums = [_itunes_album(item) for item in items if item.get("wrapperType") == "collection" and item.get("collectionId")]
+    return {"items": albums, "total": len(albums)}
 
 
 # =========================
@@ -1054,71 +982,22 @@ def get_artist_albums(artist_id: str):
 
 @app.get("/album/{album_id}")
 def get_album(album_id: str):
+    if not album_id.isdigit():
+        raise HTTPException(status_code=400, detail="Invalid album id.")
+    items = _itunes_get("lookup", {"id": album_id, "entity": "song", "limit": 200}).get("results", [])
+    tracks = [_itunes_track(item) for item in items if item.get("trackId")]
+    album_info = tracks[0].get("album", {}) if tracks else {"id": album_id, "name": "Unknown Album", "images": [], "external_urls": {}}
+    return {"id": album_id, "name": album_info.get("name"), "album_type": "album", "release_date": album_info.get("release_date"), "images": album_info.get("images", []), "artists": tracks[0].get("artists", []) if tracks else [], "external_urls": {}, "tracks": tracks}
 
-    if not album_id.isalnum() or len(album_id) > 40:
 
-        raise HTTPException(
-            status_code=400,
-            detail="Invalid album id."
-        )
-
-    token = get_access_token()
-
-    try:
-
-        response = requests.get(
-            f"https://api.spotify.com/v1/albums/{album_id}",
-            headers={
-                "Authorization": f"Bearer {token}"
-            },
-            timeout=20,
-        )
-
-        if response.status_code == 404:
-
-            raise HTTPException(
-                status_code=404,
-                detail="Album not found."
-            )
-
-        response.raise_for_status()
-
-        data = response.json()
-
-    except requests.RequestException as error:
-
-        print("Spotify album error:", error)
-
-        raise HTTPException(
-            status_code=502,
-            detail="Could not load album."
-        )
-
-    album_info = {
-        "id": data.get("id"),
-        "name": data.get("name"),
-        "images": data.get("images", []),
-        "external_urls": data.get("external_urls", {}),
-        "release_date": data.get("release_date"),
-    }
-
-    # The frontend expects a flat array of tracks that carry album artwork,
-    # so the player can show the cover for each album track.
-    tracks = [
-        {**track, "album": album_info}
-        for track in (data.get("tracks") or {}).get("items", [])
-    ]
-
-    return {
-        "id": data.get("id"),
-        "name": data.get("name"),
-        "album_type": data.get("album_type"),
-        "release_date": data.get("release_date"),
-        "images": data.get("images", []),
-        "artists": data.get("artists", []),
-        "external_urls": data.get("external_urls", {}),
-        "tracks": tracks,
-    }
+@app.get("/album/{album_id}/tracks")
+def get_album_tracks(album_id: str):
+    """Fetch album tracks from the independent iTunes catalog for Details."""
+    if not album_id.isdigit():
+        raise HTTPException(status_code=400, detail="Invalid album id.")
+    items = _itunes_get("lookup", {"id": album_id, "entity": "song", "limit": 200}).get("results", [])
+    tracks = [_itunes_track(item) for item in items if item.get("trackId")]
+    return {"id": album_id, "name": tracks[0].get("album", {}).get("name") if tracks else "Unknown Album", "tracks": tracks}
 
 
 # =========================

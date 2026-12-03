@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-glass-preset="ios26">
 <head>
 
 <meta charset="UTF-8">
@@ -859,13 +859,13 @@ main {
         box-shadow: 0 12px 30px rgba(0,0,0,.30);
     }
 
-    /* Spotify stays green */
+    /* Catalog links use the MusicFinder amber accent. */
     .modalButtons .primary:hover {
         transform: translateY(-5px);
-        background: #1DB954;
-        border-color: #1DB954;
+        background: #d99a50;
+        border-color: #d99a50;
         color: white;
-        box-shadow: 0 12px 30px rgba(29,185,84,.35);
+        box-shadow: 0 12px 30px rgba(217,154,80,.35);
     }
 
 }
@@ -879,13 +879,13 @@ main {
     box-shadow: 0 12px 30px rgba(0,0,0,.30);
 }
 
-/* Spotify on touch */
+/* Catalog links on touch */
 .modalButtons .primary:active {
     transform: translateY(-5px);
-    background: #1DB954;
-    border-color: #1DB954;
+    background: #d99a50;
+    border-color: #d99a50;
     color: white;
-    box-shadow: 0 12px 30px rgba(29,185,84,.35);
+    box-shadow: 0 12px 30px rgba(217,154,80,.35);
 }
 
 /* Play button inside the Details modal */
@@ -1033,30 +1033,30 @@ main {
     display: inline-flex;
     align-items: center;
     gap: 7px;
-    border-color: rgba(124,92,255,.65);
-    background: rgba(124,92,255,.14);
-    color: white;
+    border-color: rgba(230,176,106,.48);
+    background: rgba(230,176,106,.11);
+    color: #f4e8d4;
     font-weight: 650;
 }
 
 @media (hover: hover) {
 
     .modalButtons .previewBtn:hover {
-        transform: translateY(-6px);
-        background: rgba(124,92,255,.30);
-        border-color: rgba(160,140,255,.9);
-        color: white;
-        box-shadow: 0 14px 32px rgba(124,92,255,.35);
+        transform: translateY(-3px);
+        background: rgba(230,176,106,.2);
+        border-color: rgba(244,194,127,.78);
+        color: #fff3e1;
+        box-shadow: 0 12px 28px rgba(180,105,42,.22);
     }
 
 }
 
 .modalButtons .previewBtn:active {
-    transform: translateY(-6px);
-    background: rgba(124,92,255,.30);
-    border-color: rgba(160,140,255,.9);
-    color: white;
-    box-shadow: 0 14px 32px rgba(124,92,255,.35);
+    transform: translateY(-1px) scale(.98);
+    background: rgba(230,176,106,.2);
+    border-color: rgba(244,194,127,.78);
+    color: #fff3e1;
+    box-shadow: 0 8px 18px rgba(180,105,42,.18);
 }
 
 /* Full song player panel */
@@ -1253,7 +1253,7 @@ main {
 
 }
 
-/* Download Search button under the Spotify player */
+/* Download Search button under the Apple Music player */
 
 .fullPlayerDownload {
     display: flex;
@@ -1981,6 +1981,7 @@ html[lang="fa"] .hero h1 { font-family: "Cormorant Garamond", "Iowan Old Style",
 /* MF-EXTRAS-END */
 </style>
 <link rel="stylesheet" href="/auth.css">
+<link rel="stylesheet" href="/vendor/liquid-glass/liquid-glass.css">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <script defer src="https://cdn.jsdelivr.net/npm/lenis@1.3.11/dist/lenis.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/@barba/core@2.10.3/dist/barba.umd.js"></script>
@@ -2019,6 +2020,86 @@ html.barba-leaving #pageShell { opacity:0; }
 @media(max-width:700px) { .musicPlayer.mode-full { left:10px; right:10px; bottom:calc(10px + env(safe-area-inset-bottom)); width:auto; } .musicPlayer.minimized { left:12px; right:auto; width:min(290px,calc(100% - 24px)); } }
 @media(prefers-reduced-motion:reduce) { #pageShell { animation:none !important; transition:none !important; } :where(button,a[role="button"],.historyItem,.smallBtn) { transition:none !important; } }
 </style>
+<style id="mf-liquid-glass-theme">
+/* iOS 26 Liquid Glass preset, tuned to MusicFinder's amber palette. */
+:root[data-glass-preset="ios26"] {
+    --glass-accent: #d99a50;
+    --glass-accent-contrast: #754116;
+    --glass-accent-contrast-dark: #f2bf79;
+    --glass-opacity: .16;
+    --glass-opacity-dark: .34;
+    --glass-opacity-text: .60;
+    --glass-opacity-text-dark: .68;
+    --glass-shadow-strength: .9;
+    --glass-blur: 18px;
+    --glass-saturation: 1.75;
+    --glass-brightness: 1.08;
+}
+/* Liquid Glass paints its own refraction/highlight layers; hosts must stay transparent. */
+:where(.glass) {
+    background: transparent !important;
+    border-color: transparent !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    box-shadow: 0 12px 32px rgba(0,0,0,.18) !important;
+}
+:where(.glass-button) {
+    background: transparent !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+}
+.glass:focus-visible, .glass-button:focus-visible { outline: 2px solid rgba(230,176,106,.9); outline-offset: 3px; }
+.detailsAlbumToggle {
+    display:flex; align-items:center; justify-content:space-between; gap:12px; width:100%;
+    margin-top:12px; padding:13px 15px; border:1px solid rgba(230,176,106,.24); border-radius:15px;
+    background:rgba(230,176,106,.075); color:var(--text); text-align:start; cursor:pointer;
+}
+.detailsAlbumToggle span:first-child { font-weight:750; }
+.detailsAlbumToggle span:last-child { color:var(--muted); font-size:12px; }
+.detailsAlbumToggle[aria-expanded="true"] { border-color:rgba(230,176,106,.58); background:rgba(230,176,106,.13); }
+.detailsAlbumTracks { margin-top:12px; }
+.detailsAlbumTracks[hidden] { display:none !important; }
+.detailsAlbumTrackList { display:flex; flex-direction:column; gap:7px; max-height:330px; overflow:auto; padding:4px 2px; }
+.detailsAlbumTrack { display:grid; grid-template-columns:28px minmax(0,1fr) auto; align-items:center; gap:10px; width:100%; padding:11px 12px; border:1px solid rgba(255,226,190,.12); border-radius:13px; background:rgba(255,239,218,.045); color:var(--text); text-align:start; }
+.detailsAlbumTrack:hover, .detailsAlbumTrack:focus-visible { background:rgba(230,176,106,.12); border-color:rgba(230,176,106,.36); outline:none; }
+.detailsAlbumTrackNumber, .detailsAlbumTrack time { color:var(--muted); font-size:12px; font-variant-numeric:tabular-nums; }
+.detailsAlbumTrackInfo { display:flex; flex-direction:column; min-width:0; gap:3px; }
+.detailsAlbumTrackInfo strong { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:13px; }
+.detailsAlbumTrackInfo small { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--muted); font-size:11px; }
+/* Touch-first layout for iOS Safari and Android Chrome. */
+@media (max-width: 700px) {
+    html, body { min-width: 320px; overscroll-behavior-x: none; }
+    body { padding-bottom: calc(104px + env(safe-area-inset-bottom)); }
+    .musicPlayer.mode-full {
+        left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom));
+        width: auto; max-width: none; padding: 14px; border-radius: 20px;
+    }
+    .musicPlayer.mode-full .playerTitle { font-size: 15px; line-height: 1.35; }
+    .musicPlayer.mode-full .playerArtist { font-size: 13px; }
+    .musicPlayer.mode-full .playerSourceAttribution { font-size: 11px; line-height: 1.45; }
+    .musicPlayer.mode-full .playerButton { width: 44px; height: 44px; }
+    .musicPlayer.mode-full .playerControls .playerPlay { width: 48px; height: 48px; }
+    .musicPlayer.mode-full .playerControls { gap: 9px; }
+    .musicPlayer.minimized { left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom)); width: auto; max-width: 420px; }
+    .musicPlayer.minimized .playerTitle { font-size: 14px; }
+    .musicPlayer.minimized .playerButton { width: 42px; height: 42px; }
+    .musicPlayer.minimized .playerControls .playerPlay { width: 44px; height: 44px; }
+    .modalButtons { display:flex; flex-wrap:wrap; gap:10px; }
+    .modalButtons > button, .modalButtons > a { min-height:44px; padding:11px 14px; }
+    .detailsAlbumToggle { min-height:48px; padding:14px; }
+    .detailsAlbumTrack { min-height:52px; grid-template-columns:26px minmax(0,1fr) auto; gap:8px; padding:10px; }
+    .detailsAlbumTrackInfo strong { font-size:14px; }
+    .smallBtn, button, a[role="button"] { -webkit-tap-highlight-color: transparent; }
+}
+@media (max-width: 380px) {
+    .musicPlayer.mode-full .playerCover { width:48px; height:48px; }
+    .musicPlayer.mode-full .playerControls { gap:5px; }
+    .musicPlayer.minimized { padding:9px; }
+    .musicPlayer.minimized .playerInfo { max-width:calc(100% - 112px); }
+}
+@media (prefers-reduced-motion: reduce) { .lb, .lb-interactive { transition:none !important; } }
+</style>
+<script defer src="/vendor/liquid-glass/liquid-glass.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
 <script src="/auth-client.js"></script>
 <script src="/auth-ui.js"></script>
@@ -2407,7 +2488,7 @@ html.barba-leaving #pageShell { opacity:0; }
         </p>
 
         <p class="modalMuted">
-            Music metadata and artwork are provided through Spotify.
+            Music metadata and artwork are provided through the public Apple catalog.
         </p>
 
     </div>
@@ -2459,9 +2540,12 @@ let currentUser = null; // Only a verified Supabase session can populate this va
 ========================= */
 
 const currentHost = window.location.hostname;
-const API_BASE = currentHost.startsWith("musicfinder-web-git-")
-        ? "https://musicfinder-api" + currentHost.slice("musicfinder-web".length)
-        : "https://musicfinder-api.vercel.app";
+const isLocalDevelopment = currentHost === "localhost" || currentHost === "127.0.0.1";
+const API_BASE = isLocalDevelopment
+        ? "http://127.0.0.1:8000"
+        : currentHost.startsWith("musicfinder-web-git-")
+            ? "https://musicfinder-api" + currentHost.slice("musicfinder-web".length)
+            : "https://musicfinder-api.vercel.app";
 
 /* encodeURIComponent leaves ' untouched, which breaks inline onclick="f('...')" */
 function encodeSafe(text) {
@@ -2552,11 +2636,16 @@ function goTo(id) {
 
     setTimeout(() => {
 
-        document
-            .getElementById(id)
-            ?.scrollIntoView({
-                behavior: "smooth"
-            });
+        const target = document.getElementById(id);
+        if (!target) return;
+        target.scrollIntoView({ behavior: "smooth", block: "start" });
+
+        // Search is an action, not just a scroll destination: put the cursor
+        // in the actual field so the user can type immediately after opening it.
+        if (id === "searchSection") {
+            const input = document.getElementById("searchInput");
+            if (input) window.setTimeout(() => input.focus({ preventScroll: true }), 220);
+        }
 
     }, 150);
 
@@ -2675,8 +2764,8 @@ function rememberTrack(track) {
                 track.artists?.[0]?.name || "",
             image:
                 track.album?.images?.[0]?.url || "",
-            spotify:
-                track.external_urls?.spotify || "",
+            appleMusic:
+                track.external_urls?.itunes || "",
             clicks: 0
 
         };
@@ -2709,7 +2798,7 @@ function rememberArtist(artist) {
             id: artist.id || "",
             name: artist.name || "",
             image: artist.image || "",
-            spotify: artist.spotify || "",
+            appleMusic: artist.appleMusic || "",
             genres: artist.genres || [],
             clicks: 0,
             firstSeen: new Date().toISOString(),
@@ -2728,8 +2817,8 @@ function rememberArtist(artist) {
         data.artists[id].image = artist.image;
     }
 
-    if (artist.spotify) {
-        data.artists[id].spotify = artist.spotify;
+    if (artist.appleMusic) {
+        data.artists[id].appleMusic = artist.appleMusic;
     }
 
     saveTasteData(data);
@@ -2749,8 +2838,8 @@ function registerTrackClick(track) {
 
                 id: artist.id,
                 name: artist.name,
-                spotify:
-                    artist.external_urls?.spotify || ""
+                appleMusic:
+                    artist.external_urls?.itunes || ""
 
             });
 
@@ -2826,6 +2915,7 @@ results.innerHTML = `
 
 
     rememberSearch(query);
+    renderForYou();
 
     try {
 
@@ -2869,21 +2959,53 @@ results.innerHTML = `
 }
 
 
+function scoreSearchResult(track, rawQuery) {
+    const q = normalizeText(rawQuery);
+    const title = normalizeText(track.name);
+    const artistsText = normalizeText((track.artists || []).map(a => a.name).join(" "));
+    const album = normalizeText(track.album?.name || "");
+    if (!q) return 0;
+    let score = 0;
+    if (title === q) score += 1200;
+    else if (title.startsWith(q)) score += 900;
+    else if (title.includes(q)) score += 650;
+    if (artistsText === q) score += 1000;
+    else if (artistsText.startsWith(q)) score += 800;
+    else if (artistsText.includes(q)) score += 600;
+    if (album === q) score += 350;
+    else if (album.includes(q)) score += 180;
+    const tokens = q.split(" ").filter(Boolean);
+    const haystack = `${title} ${artistsText} ${album}`;
+    score += tokens.filter(token => haystack.includes(token)).length * 35;
+    return score + Math.min(Number(track.popularity) || 0, 100) / 100;
+}
+
 function renderSearchResults(data, query) {
 
     const container =
         document.getElementById("searchResults");
 
-    const tracks =
-        data.tracks?.items || [];
+    const tracks = (data.tracks?.items || []).slice().sort((a, b) => scoreSearchResult(b, query) - scoreSearchResult(a, query));
 
     window.currentTracks = tracks;
 
-    const artists =
-        data.artists?.items || [];
+    const artists = (data.artists?.items || []).slice().sort((a, b) => {
+        const q = normalizeText(query);
+        const score = item => {
+            const name = normalizeText(item.name);
+            return name === q ? 1000 : name.startsWith(q) ? 700 : name.includes(q) ? 450 : 0;
+        };
+        return score(b) - score(a);
+    });
 
-    const albums =
-        data.albums?.items || [];
+    const albums = (data.albums?.items || []).slice().sort((a, b) => {
+        const q = normalizeText(query);
+        const score = item => {
+            const name = normalizeText(item.name);
+            return name === q ? 1000 : name.startsWith(q) ? 700 : name.includes(q) ? 450 : 0;
+        };
+        return score(b) - score(a);
+    });
 
     document.getElementById("searchStatus")
         .textContent =
@@ -2991,8 +3113,8 @@ function renderSearchResults(data, query) {
         track.artists?.[0]?.name ||
         "Unknown artist";
 
-    const spotify =
-        track.external_urls?.spotify ||
+    const appleMusic =
+        track.external_urls?.itunes ||
         "#";
 
     const search =
@@ -3051,15 +3173,15 @@ function renderSearchResults(data, query) {
 
                 <a
                     class="smallBtn"
-                    href="${spotify}"
+                    href="${appleMusic}"
                     target="_blank"
                 >
-                    Spotify
+                    Apple Music
                 </a>
 
                 <a
                     class="smallBtn"
-                    ${tgDownloadAttrs(track.name, artist, track.external_urls?.spotify)}
+                    ${tgDownloadAttrs(track.name, artist, track.external_urls?.itunes)}
                 >
                     Download
                 </a>
@@ -3156,8 +3278,8 @@ function artistSearchCard(artist) {
         artist.images?.[0]?.url ||
         "";
 
-    const spotify =
-        artist.external_urls?.spotify ||
+    const appleMusic =
+        artist.external_urls?.itunes ||
         "#";
 
     const serialized =
@@ -3165,7 +3287,7 @@ function artistSearchCard(artist) {
                 id: artist.id,
                 name: artist.name,
                 image: image,
-                spotify: spotify
+                appleMusic: appleMusic
             })
         );
 
@@ -3202,11 +3324,11 @@ function artistSearchCard(artist) {
 
                 <a
                     class="smallBtn"
-                    href="${spotify}"
+                    href="${appleMusic}"
                     target="_blank"
                     onclick="event.stopPropagation()"
                 >
-                    Spotify
+                    Apple Music
                 </a>
 
             </div>
@@ -3223,8 +3345,8 @@ function albumCard(album) {
         album.images?.[0]?.url ||
         "";
 
-    const spotify =
-        album.external_urls?.spotify ||
+    const appleMusic =
+        album.external_urls?.itunes ||
         "#";
 
     const artist =
@@ -3265,12 +3387,12 @@ function albumCard(album) {
 
                 <a
                     class="smallBtn"
-                    href="${spotify}"
+                    href="${appleMusic}"
                     target="_blank"
                     rel="noopener noreferrer"
                     onclick="event.stopPropagation()"
                 >
-                    Open Spotify
+                    Open Apple Music
                 </a>
 
             </div>
@@ -3512,6 +3634,16 @@ function playFullFromModal() {
 }
 
 
+function playPreviewFromModal() {
+    if (!currentModalTrack) return;
+    const song = currentModalTrack;
+    playerQueue = [song];
+    currentPlayerIndex = 0;
+    document.getElementById("modalOverlay")?.classList.remove("open");
+    loadPlayerSong(song, true);
+}
+
+
 function playFromModal() {
 
     if (!currentModalTrack) return;
@@ -3548,8 +3680,8 @@ function openTrackFromEncoded(encoded) {
         track.artists?.[0]?.name ||
         "Unknown artist";
 
-    const spotify =
-        track.external_urls?.spotify ||
+    const appleMusic =
+        track.external_urls?.itunes ||
         "#";
 
     const downloadQuery =
@@ -3587,10 +3719,18 @@ function openTrackFromEncoded(encoded) {
                 </p>
 
                 <p class="modalMuted">
-                    ${track.album?.external_urls?.spotify
-                        ? `<a href="${track.album.external_urls.spotify}" target="_blank" rel="noopener noreferrer">${escapeHtml(track.album.name || "")}</a>`
+                    ${track.album?.external_urls?.itunes
+                        ? `<a href="${track.album.external_urls.itunes}" target="_blank" rel="noopener noreferrer">${escapeHtml(track.album.name || "")}</a>`
                         : escapeHtml(track.album?.name || "")}
                 </p>
+
+                ${/^\d{1,40}$/.test(track.album?.id || "") ? `
+                    <button class="detailsAlbumToggle" id="detailsAlbumToggle" type="button" aria-expanded="false" onclick="toggleDetailsAlbum('${track.album.id}')">
+                        <span>Explore this album</span>
+                        <span>View all tracks</span>
+                    </button>
+                    <div class="detailsAlbumTracks" id="detailsAlbumTracks" hidden></div>
+                ` : ""}
 
             </div>
 
@@ -3599,19 +3739,19 @@ function openTrackFromEncoded(encoded) {
 
         <div class="modalButtons">
 
-            <button class="playBtn" type="button" onclick="playFullFromModal()">
+            <button class="previewBtn" type="button" onclick="playPreviewFromModal()">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
-                Play
+                Play preview
             </button>
 
-            <a class="primary" href="${spotify}" target="_blank">
-    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" style="vertical-align:middle;margin-right:6px;">
-        <circle cx="12" cy="12" r="10" fill="#1DB954"/>
-        <path d="M7 9.2c3.3-1 7.1-.7 9.9.7" fill="none" stroke="#000" stroke-width="1.7" stroke-linecap="round"/>
-        <path d="M7.8 12c2.8-.7 5.8-.4 8.2.8" fill="none" stroke="#000" stroke-width="1.5" stroke-linecap="round"/>
-        <path d="M8.7 14.6c2.1-.4 4.2-.1 5.9.7" fill="none" stroke="#000" stroke-width="1.4" stroke-linecap="round"/>
-    </svg>
-    Open in Spotify
+            <button class="playBtn" type="button" onclick="playFullFromModal()">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+                Play full
+            </button>
+
+            <a class="primary" href="${appleMusic}" target="_blank">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="vertical-align:middle;margin-right:6px;"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+    Open in Apple Music
 </a>
   
 <a href="https://soundcloud.com/search?q=${soundcloudQuery}" target="_blank">
@@ -3620,7 +3760,7 @@ function openTrackFromEncoded(encoded) {
     </svg>
     SoundCloud
 </a>
-            <a ${tgDownloadAttrs(track.name, artist, track.external_urls?.spotify)}>
+            <a ${tgDownloadAttrs(track.name, artist, track.external_urls?.itunes)}>
     <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" style="vertical-align:middle;margin-right:6px;">
         <path d="M12 3v11m0 0 4-4m-4 4-4-4M5 19h14"
               fill="none"
@@ -3663,6 +3803,66 @@ function openTrackFromEncoded(encoded) {
 }
 
 
+const detailsAlbumCache = new Map();
+
+async function toggleDetailsAlbum(albumId) {
+    if (!/^[A-Za-z0-9]{1,40}$/.test(albumId || "")) return;
+    const panel = document.getElementById("detailsAlbumTracks");
+    const trigger = document.getElementById("detailsAlbumToggle");
+    if (!panel || !trigger) return;
+
+    if (!panel.hidden && panel.dataset.albumId === albumId) {
+        panel.hidden = true;
+        trigger.setAttribute("aria-expanded", "false");
+        return;
+    }
+
+    panel.hidden = false;
+    trigger.setAttribute("aria-expanded", "true");
+    panel.dataset.albumId = albumId;
+    panel.innerHTML = `<div class="empty">Loading album tracks…</div>`;
+
+    try {
+        let tracks = detailsAlbumCache.get(albumId);
+        if (!tracks) {
+            const response = await fetch(`${API_BASE}/album/${encodeURIComponent(albumId)}/tracks`);
+            if (!response.ok) throw new Error(`Album request failed (${response.status})`);
+            const album = await response.json();
+            tracks = Array.isArray(album.tracks) ? album.tracks : [];
+            detailsAlbumCache.set(albumId, tracks);
+        }
+
+        if (panel.dataset.albumId !== albumId) return;
+        window.currentDetailsAlbumTracks = tracks;
+        panel.innerHTML = tracks.length ? `
+            <div class="albumTrackList detailsAlbumTrackList">
+                ${tracks.map((track, index) => `
+                    <button class="albumTrack detailsAlbumTrack" type="button" onclick="playDetailsAlbumTrack(${index})">
+                        <span class="detailsAlbumTrackNumber">${index + 1}</span>
+                        <span class="detailsAlbumTrackInfo">
+                            <strong>${escapeHtml(track.name || "Untitled track")}</strong>
+                            <small>${escapeHtml((track.artists || []).map(artist => artist.name).join(", "))}</small>
+                        </span>
+                        <time>${formatPlayerTime((track.duration_ms || 0) / 1000)}</time>
+                    </button>
+                `).join("")}
+            </div>` : `<div class="empty">No tracks found for this album.</div>`;
+        if (typeof window.mfApplyLiquidGlass === "function") window.mfApplyLiquidGlass(panel);
+    } catch (error) {
+        console.warn("Could not load Details album tracks:", error && error.message);
+        if (panel.dataset.albumId === albumId) panel.innerHTML = `<div class="empty">Could not load this album. Try again.</div>`;
+    }
+}
+
+function playDetailsAlbumTrack(index) {
+    const tracks = window.currentDetailsAlbumTracks || [];
+    const track = tracks[index];
+    if (!track) return;
+    document.getElementById("modalOverlay")?.classList.remove("open");
+    playMusicFinderSong(track, tracks);
+}
+
+
 /* =========================
    ALBUM DETAILS
 ========================= */
@@ -3680,7 +3880,7 @@ async function openAlbum(id) {
         const tracks = album.tracks || [];
         const image = album.images?.[0]?.url || "";
         const artistNames = (album.artists || []).map(artist => artist.name).join(", ");
-        const spotify = album.external_urls?.spotify || "#";
+        const appleMusic = album.external_urls?.itunes || "#";
         body.innerHTML = `
             <div class="modalHero">
                 ${image ? `<img src="${escapeHtml(image)}" alt="">` : ""}
@@ -3692,7 +3892,7 @@ async function openAlbum(id) {
             </div>
             <div class="modalButtons">
                 <button class="primary" type="button" onclick="playAlbumTracks()">Play preview</button>
-                <a href="${spotify}" target="_blank" rel="noopener noreferrer">Open Spotify</a>
+                <a href="${appleMusic}" target="_blank" rel="noopener noreferrer">Open Apple Music</a>
             </div>
             <div class="albumTrackList">
                 ${tracks.length ? tracks.map((track, index) => `
@@ -3743,19 +3943,55 @@ async function openArtist(artist) {
 
     try {
 
+        let catalogArtistId = String(artist.id || "");
+        if (!/^\d+$/.test(catalogArtistId)) {
+            const searchResponse = await fetch(`${API_BASE}/search?q=${encodeURIComponent(artist.name || "")}`);
+            if (!searchResponse.ok) throw new Error("Could not resolve this artist in the public catalog.");
+            const searchData = await searchResponse.json();
+            const wanted = normalizeText(artist.name || "");
+            const artistItems = searchData.artists?.items || [];
+            const match = artistItems.find(item => normalizeText(item.name) === wanted) || artistItems[0];
+            catalogArtistId = String(match?.id || "");
+        }
+        if (!/^\d+$/.test(catalogArtistId)) throw new Error("Artist is not available in the public catalog.");
+
         const artistResponse =
             await fetch(
-                `${API_BASE}/artist/${artist.id}`
+                `${API_BASE}/artist/${catalogArtistId}`
             );
+
+        if (!artistResponse.ok) throw new Error("Could not load this artist from the public catalog.");
 
         const artistData =
             await artistResponse.json();
 
+        // Keep Apple Music genre metadata in the local taste profile so For You
+        // can recommend related music instead of merely repeating history.
+        try {
+            const taste = getTasteData();
+            const tasteArtistId = artistData.id || artist.id || artistData.name;
+            if (artist.id && String(artist.id) !== String(tasteArtistId) && taste.artists[artist.id]) {
+                taste.artists[tasteArtistId] = { ...taste.artists[artist.id], id: tasteArtistId };
+                delete taste.artists[artist.id];
+            }
+            if (tasteArtistId && taste.artists[tasteArtistId]) {
+                taste.artists[tasteArtistId].genres = Array.isArray(artistData.genres) ? artistData.genres : [];
+                taste.artists[tasteArtistId].image = artistData.image || taste.artists[tasteArtistId].image || "";
+                saveTasteData(taste);
+                forYouRequestKey = "";
+                renderForYou();
+            }
+        } catch (error) {
+            console.warn("Could not save artist recommendation profile:", error);
+        }
+
 
         const albumsResponse =
             await fetch(
-                `${API_BASE}/artist/${artist.id}/albums`
+                `${API_BASE}/artist/${catalogArtistId}/albums`
             );
+
+        if (!albumsResponse.ok) throw new Error("Could not load this artist's albums.");
 
         const albumsData =
             await albumsResponse.json();
@@ -3809,7 +4045,7 @@ function registerArtistBasic(artist) {
             id: artist.id || "",
             name: artist.name || "",
             image: artist.image || "",
-            spotify: artist.spotify || "",
+            appleMusic: artist.appleMusic || "",
             genres: [],
             clicks: 0,
             firstSeen: new Date().toISOString(),
@@ -3828,8 +4064,8 @@ function registerArtistBasic(artist) {
         data.artists[id].image = artist.image;
     }
 
-    if (artist.spotify) {
-        data.artists[id].spotify = artist.spotify;
+    if (artist.appleMusic) {
+        data.artists[id].appleMusic = artist.appleMusic;
     }
 
     saveTasteData(data);
@@ -3852,8 +4088,8 @@ function renderArtistModal(
         bio.thumbnail ||
         "";
 
-    const spotify =
-        artist.spotify_url ||
+    const appleMusic =
+        artist.catalog_url ||
         "#";
 
     const albums =
@@ -3903,16 +4139,11 @@ function renderArtistModal(
 
             <a
     class="primary"
-    href="${spotify}"
+    href="${appleMusic}"
     target="_blank"
 >
-    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" style="vertical-align:middle;margin-right:6px;">
-        <circle cx="12" cy="12" r="10" fill="#1DB954"/>
-        <path d="M7 9.2c3.3-1 7.1-.7 9.9.7" fill="none" stroke="#000" stroke-width="1.7" stroke-linecap="round"/>
-        <path d="M7.8 12c2.8-.7 5.8-.4 8.2.8" fill="none" stroke="#000" stroke-width="1.5" stroke-linecap="round"/>
-        <path d="M8.7 14.6c2.1-.4 4.2-.1 5.9.7" fill="none" stroke="#000" stroke-width="1.4" stroke-linecap="round"/>
-    </svg>
-    Open Spotify
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="vertical-align:middle;margin-right:6px;"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+    Open Apple Music
 </a>
 
 <a
@@ -4082,7 +4313,7 @@ function renderArtists() {
                         id: artist.id,
                         name: artist.name,
                         image: artist.image,
-                        spotify: artist.spotify
+                        appleMusic: artist.appleMusic
                     })
                 );
 
@@ -4129,6 +4360,70 @@ function renderArtists() {
 }
 
 
+let forYouRequestKey = "";
+let forYouRequestId = 0;
+const forYouRecommendationCache = new Map();
+
+async function loadForYouRecommendations(artists, exploredTracks, recentSearches = []) {
+    const seeds = artists.filter(artist => artist && artist.id).slice(0, 4);
+    const explored = new Set(exploredTracks.map(track => track.id).filter(Boolean));
+    const genreSet = new Set();
+
+    // Artist genres are the strongest available preference signal in Apple Music's
+    // catalog. Fetch them once when the local taste profile has not stored them.
+    await Promise.all(seeds.map(async artist => {
+        if (Array.isArray(artist.genres) && artist.genres.length) {
+            artist.genres.forEach(genre => genreSet.add(genre));
+            return;
+        }
+        try {
+            const response = await fetch(`${API_BASE}/artist/${encodeURIComponent(artist.id)}`);
+            if (!response.ok) return;
+            const profile = await response.json();
+            const genres = Array.isArray(profile.genres) ? profile.genres : [];
+            artist.genres = genres;
+            genres.forEach(genre => genreSet.add(genre));
+        } catch (error) {
+            console.warn("Could not load recommendation genre seed:", error);
+        }
+    }));
+
+    // Persist the enriched genre profile without incrementing exploration counts.
+    if (seeds.length) {
+        const taste = getTasteData();
+        seeds.forEach(artist => {
+            const id = artist.id || artist.name;
+            if (id && taste.artists[id] && Array.isArray(artist.genres)) {
+                taste.artists[id].genres = artist.genres;
+            }
+        });
+        saveTasteData(taste);
+    }
+
+    let queries = seeds.slice(0, 3).map(artist => artist.name).filter(Boolean);
+    queries.push(...recentSearches.slice(0, 2).filter(Boolean));
+    if (!queries.length) queries = [...genreSet].slice(0, 3);
+    if (!queries.length) return [];
+
+    const responses = await Promise.allSettled(queries.map(async query => {
+        const response = await fetch(`${API_BASE}/search?q=${encodeURIComponent(query)}`);
+        if (!response.ok) throw new Error(`Recommendation search failed: ${response.status}`);
+        return response.json();
+    }));
+
+    const unique = new Map();
+    responses.forEach(result => {
+        if (result.status !== "fulfilled") return;
+        (result.value.tracks?.items || []).forEach(track => {
+            if (!track.id || explored.has(track.id) || unique.has(track.id)) return;
+            unique.set(track.id, track);
+        });
+    });
+    return [...unique.values()]
+        .sort((a, b) => (Number(b.popularity) || 0) - (Number(a.popularity) || 0))
+        .slice(0, 8);
+}
+
 function renderForYou() {
 
     const container =
@@ -4151,7 +4446,9 @@ function renderForYou() {
                     b.clicks - a.clicks
             );
 
-    if (!artists.length && !tracks.length) {
+    const recentSearches = Array.isArray(data.searches) ? data.searches.slice(0, 2) : [];
+
+    if (!artists.length && !tracks.length && !recentSearches.length) {
 
         container.innerHTML = `
 
@@ -4181,7 +4478,7 @@ function renderForYou() {
                     id: artist.id,
                     name: artist.name,
                     image: artist.image,
-                    spotify: artist.spotify
+                    appleMusic: artist.appleMusic
                 })
             );
 
@@ -4256,8 +4553,8 @@ function renderForYou() {
                                             artist: track.artist,
                                             image: track.image,
                                             external_urls: {
-                                                spotify:
-                                                    track.spotify
+                                                appleMusic:
+                                                    track.appleMusic
                                             },
                                             artists: [{
                                                 name:
@@ -4333,7 +4630,59 @@ function renderForYou() {
     }
 
 
-    container.innerHTML = html;
+    container.innerHTML = html + `
+        <div class="resultGroup" style="margin-top:28px">
+            <h3 class="resultGroupTitle">✨ Recommended from your music taste</h3>
+            <div id="forYouRecommendations" class="resultGrid">
+                <div class="empty glass">Finding music that matches your taste…</div>
+            </div>
+        </div>`;
+
+    const seedKey = artists.slice(0, 4).map(artist => `${artist.id || artist.name}:${(artist.genres || []).join(",")}`).join("|") +
+        "::" + tracks.slice(0, 8).map(track => track.id).join("|") + "::" + recentSearches.join("|");
+    const sameRequestPending = forYouRequestKey === seedKey;
+    const requestId = sameRequestPending ? forYouRequestId : ++forYouRequestId;
+    if (!sameRequestPending) forYouRequestKey = seedKey;
+    const cached = forYouRecommendationCache.get(seedKey);
+    const renderRecommendations = recommendations => {
+        if (requestId !== forYouRequestId) return;
+        const target = document.getElementById("forYouRecommendations");
+        if (!target) return;
+        if (!recommendations.length) {
+            target.innerHTML = `<div class="empty glass">We couldn't find recommendations right now. Try exploring a few artists or tracks first.</div>`;
+            return;
+        }
+        target.innerHTML = recommendations.map(track => {
+            const encoded = encodeSafe(JSON.stringify(track));
+            const image = track.album?.images?.[0]?.url || "";
+            const artist = (track.artists || []).map(item => item.name).join(", ") || "Unknown artist";
+            return `<div class="resultCard glass">
+                ${image ? `<img class="cover" src="${escapeHtml(image)}" alt="">` : `<div class="cover"></div>`}
+                <div class="cardTitle">${escapeHtml(track.name)}</div>
+                <div class="cardArtist">${escapeHtml(artist)}</div>
+                <div class="cardMeta">${escapeHtml(track.album?.name || "")}</div>
+                <div class="cardActions">
+                    <button class="smallBtn primary" type="button" onclick="playMusicFinderSong(JSON.parse(decodeURIComponent('${encoded}'))) ">Play</button>
+                    <button class="smallBtn" type="button" onclick="openTrackFromEncoded('${encoded}')">Details</button>
+                    <button class="smallBtn" type="button" onclick="window.mfAddToPlaylist && window.mfAddToPlaylist(JSON.parse(decodeURIComponent('${encoded}'))) ">+ Playlist</button>
+                </div>
+            </div>`;
+        }).join("");
+    };
+    if (cached && Date.now() - cached.time < 10 * 60 * 1000) {
+        renderRecommendations(cached.items);
+        return;
+    }
+    // Re-rendering the section must not replace an in-flight result with a
+    // permanent loading placeholder or launch duplicate provider requests.
+    if (sameRequestPending) return;
+    loadForYouRecommendations(artists, tracks, recentSearches).then(recommendations => {
+        forYouRecommendationCache.set(seedKey, { items: recommendations, time: Date.now() });
+        renderRecommendations(recommendations);
+    }).catch(error => {
+        console.warn("For You recommendations unavailable:", error);
+        renderRecommendations([]);
+    });
 
 }
 
@@ -4425,7 +4774,7 @@ function renderTaste() {
                             id: artist.id,
                             name: artist.name,
                             image: artist.image,
-                            spotify: artist.spotify
+                            appleMusic: artist.appleMusic
                         }))}')"
                         style="cursor:pointer;"
                     >
@@ -4679,33 +5028,13 @@ function pickBestPreview(results, title, artistNames) {
     );
 }
 
-/* Preview sources: our own server first, direct iTunes as backup */
+/* Preview sources: direct catalog preview when available, then Apple's public preview catalog. */
 
 const previewSourcesCache = new Map();
 const PREVIEW_CACHE_MS = 10 * 60 * 1000;   // preview links expire, keep short
 
 let currentPreviewSources = [];
 let currentPreviewIndex = 0;
-
-async function getPreviewFromServer(song) {
-
-    const artist = song.artists?.[0]?.name || "";
-
-    const response = await fetch(
-        `/api/preview?title=${encodeURIComponent(song.name || "")}` +
-        `&artist=${encodeURIComponent(artist)}`
-    );
-
-    if (!response.ok) {
-        throw new Error("Preview API HTTP " + response.status);
-    }
-
-    const data = await response.json();
-
-    return (data.sources || [])
-        .map(source => source.url)
-        .filter(Boolean);
-}
 
 async function getPreviewFromItunes(song) {
 
@@ -4767,20 +5096,10 @@ async function getPreviewSources(song) {
 
     if (song.preview_url) urls.push(song.preview_url);
 
-    let attempts = 0;
     let failures = 0;
-
-    try {
-        attempts++;
-        urls.push(...await getPreviewFromServer(song));
-    } catch (error) {
-        failures++;
-        console.warn("Server preview lookup failed:", error);
-    }
 
     if (!urls.length) {
         try {
-            attempts++;
             urls.push(...await getPreviewFromItunes(song));
         } catch (error) {
             failures++;
@@ -4792,9 +5111,7 @@ async function getPreviewSources(song) {
 
     if (sources.length) {
         previewSourcesCache.set(key, { sources, time: Date.now() });
-    } else {
-        lastPreviewError = failures === attempts ? "network" : "nomatch";
-    }
+    } else lastPreviewError = failures ? "network" : "nomatch";
 
     return sources;
 }
@@ -4802,12 +5119,11 @@ async function getPreviewSources(song) {
 
 async function resolveSmartPlayback(song, excludedProviders = []) {
     const artist = song.artists?.[0]?.name || "";
-    if (!song.name || !artist) return { provider: "spotify", track: null, spotify_url: null };
+    if (!song.name || !artist) return { provider: "unavailable", track: null };
 
     const params = new URLSearchParams({
         title: song.name,
         artist,
-        spotify_track_id: song.id || "",
         exclude_providers: excludedProviders.join(",")
     });
     if (Number.isFinite(song.duration_ms) && song.duration_ms > 0) {
@@ -4820,7 +5136,7 @@ async function resolveSmartPlayback(song, excludedProviders = []) {
         return await response.json();
     } catch (error) {
         console.warn("Smart playback resolver unavailable.", error);
-        return { provider: "spotify", track: null, spotify_url: song.external_urls?.spotify || null };
+        return { provider: "unavailable", track: null };
     }
 }
 
@@ -4916,6 +5232,11 @@ async function loadPlayerSong(song, autoPlay = false) {
     if (!song) return;
 
     const loadId = ++playerLoadId;
+    currentPlaybackProvider = "preview";
+    currentPlaybackSong = song;
+    currentPreviewSources = [];
+    currentPreviewIndex = 0;
+    musicPlayer.classList.remove("mode-full");
 
     /*
        iOS Safari only allows audio.play() when it is called
@@ -4953,7 +5274,10 @@ async function loadPlayerSong(song, autoPlay = false) {
 
     if (!sources.length) {
         musicAudio.pause();
+        musicAudio.removeAttribute("src");
+        musicAudio.load();
         setPlayerPlaying(false);
+        playerPlay.disabled = true;
         alert(
             lastPreviewError === "network"
                 ? "Couldn't reach the preview service. Please try again in a minute."
@@ -4964,6 +5288,7 @@ async function loadPlayerSong(song, autoPlay = false) {
 
     currentPreviewSources = sources;
     currentPreviewIndex = 0;
+    playerPlay.disabled = false;
 
     musicAudio.src = sources[0];
     musicAudio.load();
@@ -5059,10 +5384,10 @@ async function loadSmartPlaybackSong(song) {
             excludedProviders.push(provider);
             continue;
         }
-        showSpotifyFallback(song, resolution?.spotify_url);
+        showPlaybackUnavailable(song);
         return;
     }
-    showSpotifyFallback(song, song.external_urls?.spotify);
+    showPlaybackUnavailable(song);
 }
 
 
@@ -5082,7 +5407,7 @@ async function tryInternetArchiveFallback(song) {
     if (loadId !== playerLoadId) return;
     const track = resolution?.provider === "internet_archive" ? resolution.track : null;
     if (!track || !track.stream_url) {
-        showSpotifyFallback(song, resolution?.spotify_url);
+        showPlaybackUnavailable(song);
         return;
     }
 
@@ -5104,8 +5429,8 @@ async function tryInternetArchiveFallback(song) {
             setPlayerPlaying(false);
             return;
         }
-        console.warn("Internet Archive fallback stream failed; handing off to Spotify.", error);
-        showSpotifyFallback(song, resolution?.spotify_url);
+        console.warn("Internet Archive fallback stream failed; no full-stream source remains.", error);
+        showPlaybackUnavailable(song);
     }
 }
 
@@ -5158,8 +5483,8 @@ musicAudio.addEventListener("error", () => {
     }
 
     if (currentPlaybackProvider === "internet_archive" && currentPlaybackSong) {
-        console.warn("Internet Archive audio element failed; switching to Spotify handoff.");
-        showSpotifyFallback(currentPlaybackSong, currentPlaybackSong.external_urls?.spotify);
+        console.warn("Internet Archive audio element failed; no full-stream source remains.");
+        showPlaybackUnavailable(currentPlaybackSong);
         return;
     }
 
@@ -5334,7 +5659,7 @@ window.playMusicFinderSong = function(song, queue = []) {
 
 
 /* =========================
-   Full song player (Spotify)
+   Full song player (independent streaming sources)
 ========================= */
 
 /* Album tracks use the same unified entry point as every other Play button */
@@ -5343,12 +5668,10 @@ function playTrack(track, queue) {
     playMusicFinderSong(track, Array.isArray(queue) && queue.length ? queue : [track]);
 }
 
-function showSpotifyFallback(song, resolvedSpotifyUrl) {
+function showPlaybackUnavailable(song) {
     if (!song) return;
-
-    // Spotify is an external handoff, never a second embedded player.
     playerLoadId++;
-    currentPlaybackProvider = "spotify";
+    currentPlaybackProvider = "unavailable";
     currentPlaybackSong = song;
     currentPreviewSources = [];
     currentPreviewIndex = 0;
@@ -5357,40 +5680,23 @@ function showSpotifyFallback(song, resolvedSpotifyUrl) {
     musicAudio.load();
     setPlayerPlaying(false);
     playerPlay.disabled = true;
-
     const body = document.getElementById("fullPlayerBody");
     const note = document.getElementById("fullPlayerNote");
     if (body) body.replaceChildren();
     if (note) note.textContent = "";
     musicPlayer.classList.remove("mode-full");
-
     const artists = song.artists?.map(a => a.name).filter(Boolean) || [];
     playerTitle.textContent = song.name || "Unknown Song";
-    playerArtist.textContent = `${artists.join(", ") || "Unknown Artist"} · Spotify`;
+    playerArtist.textContent = `${artists.join(", ") || "Unknown Artist"} ? MusicFinder`;
     playerCover.src = song.album?.images?.[0]?.url || "";
-
     const node = document.getElementById("playerSourceAttribution");
     if (node) {
         node.replaceChildren();
         const message = document.createElement("span");
-        message.textContent = "Spotify Premium may be required for full playback. Free previews aren't guaranteed and depend on Spotify and track availability.";
+        message.textContent = "This track isn't available for full streaming inside MusicFinder. Try the preview or another track.";
         node.appendChild(message);
-
-        const spotifyUrl = /^https:\/\/open\.spotify\.com\/track\/[A-Za-z0-9]{22}(?:\?.*)?$/.test(resolvedSpotifyUrl || "")
-            ? resolvedSpotifyUrl
-            : (/^[A-Za-z0-9]{22}$/.test(song.id || "") ? `https://open.spotify.com/track/${song.id}` : "");
-        if (spotifyUrl) {
-            const link = document.createElement("a");
-            link.href = spotifyUrl;
-            link.target = "_blank";
-            link.rel = "noopener noreferrer";
-            link.textContent = "Open in Spotify";
-            node.appendChild(document.createTextNode(" "));
-            node.appendChild(link);
-        }
         node.hidden = false;
     }
-
     musicPlayer.classList.add("active");
 }
 
@@ -5662,8 +5968,8 @@ function tgShareUrl(query) {
     return "https://t.me/share/url?url=%20&text=" + encodeURIComponent(query);
 }
 
-function tgDownloadAttrs(title, artist, spotifyUrl) {
-    const url = /^https?:\/\//.test(spotifyUrl || "") ? spotifyUrl : "";
+function tgDownloadAttrs(title, artist, appleMusicUrl) {
+    const url = /^https?:\/\//.test(appleMusicUrl || "") ? appleMusicUrl : "";
     return `href="${escapeHtml(TG_BOT_URL + "?text=" + encodeURIComponent(tgQuery(title, artist)))}" target="_blank" rel="noopener" data-tg-title="${escapeHtml(title || "")}" data-tg-artist="${escapeHtml(artist || "")}" data-tg-url="${escapeHtml(url)}"`;
 }
 
@@ -5720,7 +6026,7 @@ function showTelegramPanel(query, copied) {
         "Your recent searches on MusicFinder.":"جستجوهای اخیر شما در MusicFinder.",
         "Artists you've discovered through MusicFinder.":"هنرمندانی که در MusicFinder کشف کرده‌اید.",
         "MusicFinder is a personal music discovery project, created by Amirhossein Amini.":"MusicFinder یک پروژه شخصی برای کشف موسیقی است که توسط امیرحسین امینی ساخته شده است.",
-        "Music metadata and artwork are provided through Spotify.":"اطلاعات و تصاویر موسیقی از طریق Spotify تأمین می‌شود.",
+        "Music metadata and artwork are provided through the public Apple catalog.":"اطلاعات و تصاویر موسیقی از طریق Apple Music تأمین می‌شود.",
         "MusicFinder · Personal Music Discovery":"MusicFinder · کشف شخصی موسیقی",
         "About this song":"درباره این آهنگ","ARTIST":"هنرمند","SONG":"آهنگ","Artist":"هنرمند",
         "Check that the MusicFinder server is running.":"بررسی کنید که سرور MusicFinder در حال اجراست.",
@@ -5734,13 +6040,18 @@ function showTelegramPanel(query, copied) {
         "MusicFinder Artist Library":"کتابخانه هنرمندان MusicFinder","No albums found.":"آلبومی پیدا نشد.",
         "No artists yet.":"هنوز هنرمندی نیست.","No results found for":"نتیجه‌ای پیدا نشد برای",
         "No searches yet.":"هنوز جستجویی انجام نشده.","No song playing":"آهنگی پخش نمی‌شود",
-        "No songs yet.":"هنوز آهنگی نیست.","Open Spotify":"باز کردن Spotify","Open bot":"باز کردن ربات",
-        "Open in Spotify":"باز کردن در Spotify","Play":"پخش",
+        "No songs yet.":"هنوز آهنگی نیست.","Open Apple Music":"باز کردن Apple Music","Open bot":"باز کردن ربات",
+        "Open in Apple Music":"باز کردن در Apple Music","Play":"پخش",
         "Sign out":"خروج","Something went wrong while searching.":"هنگام جستجو مشکلی پیش آمد.",
         "Search failed.":"جستجو ناموفق بود.","Sorry, this song can't be played here.":"متأسفیم، این آهنگ اینجا قابل پخش نیست.",
         "Couldn't play this preview":"پخش این پیش‌نمایش ممکن نشد",
-        "Spotify Premium may be required for full playback. Free previews aren't guaranteed and depend on Spotify and track availability.":"برای پخش کامل در Spotify ممکن است به حساب Premium نیاز داشته باشید. پیش‌نمایش رایگان تضمین‌شده نیست و به Spotify و موجود بودن آن آهنگ بستگی دارد.",
-        "Open in Spotify":"باز کردن در Spotify",
+        "This track isn't available for full streaming inside MusicFinder. Try the preview or another track.":"این آهنگ برای پخش کامل در MusicFinder در دسترس نیست. پیش‌نمایش یا آهنگ دیگری را امتحان کنید.",
+        "Play preview":"پخش پیش‌نمایش","Play full":"پخش کامل",
+        "Explore this album":"کاوش این آلبوم","View all tracks":"مشاهده همه آهنگ‌ها",
+        "Loading album tracks…":"در حال بارگذاری آهنگ‌های آلبوم…",
+        "No tracks found for this album.":"آهنگی برای این آلبوم پیدا نشد.",
+        "Could not load this album. Try again.":"بارگذاری آلبوم ناموفق بود. دوباره تلاش کنید.",
+        "Open in Apple Music":"باز کردن در Apple Music",
         "Start searching for music and MusicFinder will learn what you explore.":"جستجوی موسیقی را شروع کنید تا MusicFinder سلیقه شما را یاد بگیرد.",
         "Search for artists or songs to start building your artist library.":"برای ساختن کتابخانه هنرمندان، هنرمند یا آهنگ جستجو کنید.",
         "TOP RESULT":"نتیجه برتر","YOUR MOST EXPLORED ARTIST":"پربازدیدترین هنرمند شما",
@@ -5915,6 +6226,9 @@ function showTelegramPanel(query, copied) {
         plTitle: ["Playlists", "پلی‌لیست‌ها"],
         plSub: ["Create playlists and organize your songs.", "پلی‌لیست بسازید و آهنگ‌هایتان را مرتب کنید."],
         plNewPh: ["New playlist name", "نام پلی‌لیست جدید"], plCreate: ["Create", "ایجاد"],
+        plSearchPh: ["Search songs to add…", "جستجوی آهنگ برای افزودن…"], plSearch: ["Find songs", "جستجوی آهنگ"],
+        plAddSong: ["Add songs", "افزودن آهنگ"], plAdded: ["Added", "اضافه شد"],
+        plSearchEmpty: ["No matching songs found.", "آهنگ مطابقی پیدا نشد."],
         plEmpty: ["No playlists yet. Create your first one above.", "هنوز پلی‌لیستی ندارید. اولین پلی‌لیست را بالا بسازید."],
         plSongs: [n => n + " songs", n => dig(n) + " آهنگ"],
         plNoSongs: ["This playlist is empty. Use the + button on a song to add it.", "این پلی‌لیست خالی است. با دکمه + روی هر آهنگ آن را اضافه کنید."],
@@ -6000,7 +6314,7 @@ function showTelegramPanel(query, copied) {
             id: tr.id || "", key: keyOf(tr), name: tr.name || "",
             artists: (tr.artists || []).map(a => ({ id: a.id || "", name: a.name || "" })),
             album: { name: tr.album && tr.album.name || "", images: (tr.album && tr.album.images && tr.album.images[0] && tr.album.images[0].url) ? [{ url: tr.album.images[0].url }] : [] },
-            external_urls: { spotify: tr.external_urls && tr.external_urls.spotify || "" }
+            external_urls: { itunes: tr.external_urls && tr.external_urls.itunes || "" }
         };
         reg.set(s.key, s);
         return s;
@@ -6100,7 +6414,7 @@ function showTelegramPanel(query, copied) {
         reg.set(s.key, s);
         const img = s.album && s.album.images && s.album.images[0] && s.album.images[0].url || "";
         const k = esc(s.key), c = esc(ctx), p = esc(plId || "");
-        const sp = /^https?:\/\//.test(s.external_urls && s.external_urls.spotify || "") ? s.external_urls.spotify : "";
+        const sp = /^https?:\/\//.test(s.external_urls && s.external_urls.itunes || "") ? s.external_urls.itunes : "";
         return `<div class="resultCard glass">
             ${img ? `<img class="cover" src="${esc(img)}" alt="">` : `<div class="cover"></div>`}
             <div class="cardTitle">${esc(s.name)}</div>
@@ -6109,7 +6423,7 @@ function showTelegramPanel(query, copied) {
             <div class="cardActions">
                 <button type="button" class="smallBtn primary full" data-mf="play" data-ctx="${c}" data-pl="${p}" data-key="${k}">${t("playPrev")}</button>
                 <button type="button" class="smallBtn" data-mf="details" data-key="${k}">${t("details")}</button>
-                ${sp ? `<a class="smallBtn" href="${esc(sp)}" target="_blank" rel="noopener">Spotify</a>` : ""}
+                ${sp ? `<a class="smallBtn" href="${esc(sp)}" target="_blank" rel="noopener">Apple Music</a>` : ""}
                 <div class="mfRow">
                     <button type="button" class="smallBtn mfIco mfFav" data-mf="fav" data-key="${k}"></button>
                     ${ctx === "pl" ? `<button type="button" class="smallBtn" data-mf="rempl" data-pl="${p}" data-key="${k}">${t("remove")}</button>` : `<button type="button" class="smallBtn mfIco" data-mf="addpl" data-key="${k}"></button>`}
@@ -6127,11 +6441,18 @@ function showTelegramPanel(query, copied) {
             ? `<div class="resultGrid">${view.map(s => songCard(s, "fav")).join("")}</div>`
             : `<div class="empty glass">${t("favEmpty")}</div>`;
         const pls = load(PK(), []);
+        const target = document.getElementById("mfPlTarget");
+        if (target) {
+            const selected = target.value;
+            target.innerHTML = pls.map(pl => `<option value="${esc(pl.id)}">${esc(pl.name)}</option>`).join("");
+            if (pls.some(pl => pl.id === selected)) target.value = selected;
+        }
         plBox.innerHTML = pls.length ? pls.map(pl => `
             <div class="mfPl glass">
                 <div class="mfPlHead">
                     <div><div class="mfPlName">${esc(pl.name)}</div><div class="mfPlMeta">${t("plSongs", pl.songs.length)}</div></div>
                     <div class="mfPlBtns">
+                        <button type="button" class="smallBtn" data-mf="pladd-open" data-pl="${esc(pl.id)}">${t("plAddSong")}</button>
                         <button type="button" class="smallBtn" data-mf="plshuffle" data-pl="${esc(pl.id)}">${t("shuffle")}</button><button type="button" class="smallBtn" data-mf="plcopy" data-pl="${esc(pl.id)}">${t("copyList")}</button><button type="button" class="smallBtn" data-mf="plren" data-pl="${esc(pl.id)}">${t("rename")}</button>
                         <button type="button" class="smallBtn" data-mf="pldel" data-pl="${esc(pl.id)}">${t("del")}</button>
                     </div>
@@ -6162,6 +6483,49 @@ function showTelegramPanel(query, copied) {
         const inp = document.getElementById("mfPickIn"); if (inp) inp.focus();
     }
     function closePicker() { const ov = document.getElementById("mfOverlay"); if (ov) ov.remove(); pickerKey = null; }
+    window.mfAddToPlaylist = function (track) {
+        const saved = slim(track);
+        if (saved) openPicker(saved.key);
+    };
+
+    let playlistSearchRequest = 0;
+    async function searchPlaylistTracks() {
+        const input = document.getElementById("mfPlSearch");
+        const results = document.getElementById("mfPlSearchResults");
+        const target = document.getElementById("mfPlTarget");
+        const query = (input && input.value || "").trim();
+        const playlistId = target && target.value;
+        if (!results || !query) return;
+        if (!playlistId) {
+            results.innerHTML = `<div class="empty">${t("noPl")}</div>`;
+            return;
+        }
+        const requestId = ++playlistSearchRequest;
+        results.innerHTML = `<div class="empty">Searching…</div>`;
+        try {
+            const response = await fetch(`${API_BASE}/search?q=${encodeURIComponent(query)}`);
+            if (!response.ok) throw new Error(`Playlist search failed: ${response.status}`);
+            const data = await response.json();
+            if (requestId !== playlistSearchRequest) return;
+            const tracks = (data.tracks?.items || []).slice(0, 12);
+            results.innerHTML = tracks.length ? `<div class="resultGrid">${tracks.map(track => {
+                const saved = slim(track);
+                const key = esc(saved.key);
+                const image = saved.album?.images?.[0]?.url || "";
+                const artist = (saved.artists || []).map(item => item.name).join(", ");
+                return `<div class="resultCard glass">
+                    ${image ? `<img class="cover" src="${esc(image)}" alt="">` : `<div class="cover"></div>`}
+                    <div class="cardTitle">${esc(saved.name)}</div>
+                    <div class="cardArtist">${esc(artist)}</div>
+                    <div class="cardActions"><button type="button" class="smallBtn primary" data-mf="pladdsearch" data-pl="${esc(playlistId)}" data-key="${key}">${t("plAddSong")}</button></div>
+                </div>`;
+            }).join("")}</div>` : `<div class="empty glass">${t("plSearchEmpty")}</div>`;
+        } catch (error) {
+            if (requestId !== playlistSearchRequest) return;
+            console.warn("Playlist track search failed:", error);
+            results.innerHTML = `<div class="empty glass">Search failed. Please try again.</div>`;
+        }
+    }
 
     /* ---------- 5. Events ---------- */
     const update = () => { renderLists(); refreshHearts(); };
@@ -6178,6 +6542,20 @@ function showTelegramPanel(query, copied) {
         else if (a === "pickcreate") {
             const inp = document.getElementById("mfPickIn"); const pl = createPlaylist(inp && inp.value);
             if (pl) { togglePlSong(pl.id, pickerKey); renderPicker(); update(); }
+        }
+        else if (a === "plsearch") searchPlaylistTracks();
+        else if (a === "pladd-open") {
+            const target = document.getElementById("mfPlTarget");
+            if (target) target.value = plId;
+            const input = document.getElementById("mfPlSearch");
+            if (input) { input.focus(); input.scrollIntoView({ behavior: "smooth", block: "center" }); }
+        }
+        else if (a === "pladdsearch" && song) {
+            const pls = load(PK(), []); const pl = pls.find(item => item.id === plId);
+            if (!pl) return;
+            if (!pl.songs.some(item => item.key === song.key)) pl.songs.push(song);
+            save(PK(), pls); update();
+            b.textContent = t("plAdded"); b.disabled = true;
         }
         else if (a === "plcreate") {
             const inp = document.getElementById("mfPlName");
@@ -6225,6 +6603,7 @@ function showTelegramPanel(query, copied) {
         if (e.key !== "Enter") return;
         if (e.target.id === "mfPlName") document.querySelector('[data-mf="plcreate"]').click();
         else if (e.target.id === "mfPickIn") document.querySelector('[data-mf="pickcreate"]').click();
+        else if (e.target.id === "mfPlSearch") document.querySelector('[data-mf="plsearch"]').click();
     });
 
     /* ---------- 6. Sections, menu, About email ---------- */
@@ -6238,6 +6617,8 @@ function showTelegramPanel(query, copied) {
         pl.className = "section"; pl.id = "playlists";
         pl.innerHTML = `<div class="sectionHeader"><div><h2 class="sectionTitle" data-t="plTitle"></h2><p class="sectionSubtitle" data-t="plSub"></p></div></div>
             <div class="searchBox mfCreate"><input id="mfPlName" maxlength="60" data-tph="plNewPh" autocomplete="off"><button type="button" class="searchBtn" data-mf="plcreate" data-t="plCreate"></button></div>
+            <div class="searchBox mfCreate"><select id="mfPlTarget" aria-label="Playlist" style="min-width:120px;max-width:38%;background:transparent;color:var(--text);border:0;padding:0 10px;outline:0"><option value="">Playlist</option></select><input id="mfPlSearch" data-tph="plSearchPh" autocomplete="off"><button type="button" class="searchBtn" data-mf="plsearch" data-t="plSearch"></button></div>
+            <div id="mfPlSearchResults"></div>
             <div id="mfPlList"></div>`;
         const alb = document.getElementById("albums");
         if (alb) { alb.before(fav); alb.after(pl); } else { hist.before(fav, pl); }
@@ -6286,8 +6667,8 @@ function showTelegramPanel(query, copied) {
 <script>
 /* =========================
    LYRICS SEARCH (search by a line of lyrics)
-   Backend: GET /lyrics/search?q=...  (Musixmatch metadata -> Spotify tracks)
-    Results are normal Spotify track objects, so cards, Play, favorites and
+   Backend: GET /lyrics/search?q=...  (Musixmatch metadata -> Apple Music tracks)
+    Results are normal Apple Music track objects, so cards, Play, favorites and
    playlists all reuse the existing code. No lyric text is fetched or displayed.
 ========================= */
 (function () {
@@ -6299,9 +6680,9 @@ function showTelegramPanel(query, copied) {
         finding:     ["Matching lyrics to songs", "در حال یافتن آهنگ از روی متن"],
         matches:     ["Songs matching these lyrics", "آهنگ‌های مطابق با این متن"],
         count:       [n => `${n} matching songs`, n => `${dig(n)} آهنگ مطابق`],
-        notOnSpotify:["Found in the lyrics database, but not on Spotify", "در پایگاه متن آهنگ پیدا شد، اما در Spotify نبود"],
+        notInCatalog:["Found in the lyrics database, but not in the music catalog", "در پایگاه متن آهنگ پیدا شد، اما در Apple Music نبود"],
         empty:       ["No songs found for these lyrics. Try a longer or more exact line.", "آهنگی برای این متن پیدا نشد. یک خط طولانی‌تر یا دقیق‌تر امتحان کنید."],
-        partial:     ["Some matches couldn't be checked on Spotify right now, so the list may be incomplete.", "بررسی بعضی نتایج در Spotify الان ممکن نشد، پس ممکن است فهرست ناقص باشد."],
+        partial:     ["Some matches couldn't be checked in the music catalog right now, so the list may be incomplete.", "بررسی بعضی نتایج در Apple Music الان ممکن نشد، پس ممکن است فهرست ناقص باشد."],
         attribution: [s => `Lyrics matching by ${s}`, s => `تطبیق متن آهنگ توسط ${s}`],
         failed:      ["Lyrics search failed.", "جستجوی متن آهنگ ناموفق بود."],
         query_too_short:  ["Type at least 3 characters from the lyrics.", "حداقل ۳ حرف از متن آهنگ را وارد کنید."],
@@ -6385,7 +6766,7 @@ function showTelegramPanel(query, copied) {
 
         if (unresolved.length) {
             html += `<div class="resultGroup">
-                <h3 class="resultGroupTitle">${escapeHtml(t("notOnSpotify"))}</h3>
+                <h3 class="resultGroupTitle">${escapeHtml(t("notInCatalog"))}</h3>
                 <div class="historyList">${unresolved.map(u =>
                     `<span class="historyItem" style="cursor:default">${escapeHtml(u.name)} — ${escapeHtml(u.artist)}</span>`
                 ).join("")}</div>
@@ -6482,6 +6863,59 @@ document.addEventListener("DOMContentLoaded", () => {
         } catch (error) { console.warn("Barba initialization skipped:", error); }
     }
 });
+</script>
+
+<script>
+/* Apply iOS 26 Liquid Glass to static and dynamically rendered MusicFinder UI. */
+(function () {
+    const surfaceSelector = ".glass, .musicPlayer, .modal, .menuDrawer, .searchBox, .mfPicker, .mfPl";
+    const controlSelector = "button, a.primary, a.smallBtn, a.menuItem, [role='button']";
+
+    function markGlassSurface(element) {
+        element.classList.add("glass");
+        element.setAttribute("data-glass-tone", "dark");
+    }
+
+    function markGlassControl(element) {
+        element.classList.add("glass", "glass-button");
+        element.setAttribute("data-glass-tone", "dark");
+        element.setAttribute("data-glass-interactive", "");
+        if (element.matches(".searchBtn, .playBtn, .previewBtn")) {
+            element.classList.add("glass-prominent");
+            element.setAttribute("data-glass-tint", "#d99a50");
+        }
+        if (element.matches(".smallBtn, .playerButton, .playerPlay, .menuButton, .navButton, .closeMenu, .playerMinBtn, .playerCloseBtn")) {
+            element.setAttribute("data-glass-size", "small");
+        }
+    }
+
+    function decorateGlassNode(node) {
+        if (!node || node.nodeType !== 1) return;
+        if (node.matches(surfaceSelector)) markGlassSurface(node);
+        if (node.matches(controlSelector)) markGlassControl(node);
+        node.querySelectorAll(surfaceSelector).forEach(markGlassSurface);
+        node.querySelectorAll(controlSelector).forEach(markGlassControl);
+    }
+
+    function applyLiquidGlass(root = document) {
+        if (root === document) {
+            document.querySelectorAll(surfaceSelector).forEach(markGlassSurface);
+            document.querySelectorAll(controlSelector).forEach(markGlassControl);
+        } else decorateGlassNode(root);
+    }
+
+    window.mfApplyLiquidGlass = applyLiquidGlass;
+    applyLiquidGlass();
+
+    if (window.MutationObserver && document.body) {
+        const observer = new MutationObserver(records => {
+            for (const record of records) {
+                record.addedNodes.forEach(decorateGlassNode);
+            }
+        });
+        observer.observe(document.body, { childList: true, subtree: true });
+    }
+})();
 </script>
 
 </body>

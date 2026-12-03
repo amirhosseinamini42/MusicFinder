@@ -85,6 +85,33 @@ def test_internet_archive_search_returns_only_explicitly_licensed_exact_match(cl
     assert calls[0][1]["fl[]"] == ["identifier", "title", "creator", "licenseurl", "rights", "mediatype"]
 
 
+def test_internet_archive_accepts_artist_prefixed_archive_title(client, monkeypatch):
+    install_archive_responses(
+        monkeypatch,
+        metadata=archive_metadata(title="Example Artist - Example Song"),
+    )
+    response = client.get("/internet-archive/search", params={
+        "title": "Example Song", "artist": "Example Artist", "duration_ms": 200000
+    })
+
+    assert response.status_code == 200
+    assert response.json()["track"]["id"] == "example-item_01"
+    assert response.json()["track"]["title"] == "Example Artist - Example Song"
+
+
+def test_internet_archive_does_not_accept_artist_prefixed_different_track(client, monkeypatch):
+    install_archive_responses(
+        monkeypatch,
+        metadata=archive_metadata(title="Example Artist - Example Song (Live)"),
+    )
+    response = client.get("/internet-archive/search", params={
+        "title": "Example Song", "artist": "Example Artist", "duration_ms": 200000
+    })
+
+    assert response.status_code == 200
+    assert response.json()["track"] is None
+
+
 @pytest.mark.parametrize("license_url", [
     None,
     "https://creativecommons.org/licenses/by-nc/4.0/",

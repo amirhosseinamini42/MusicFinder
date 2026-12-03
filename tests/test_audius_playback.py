@@ -117,11 +117,11 @@ def test_audius_search_validates_track_metadata(client):
     assert response.json()["detail"]["code"] == "invalid_track_metadata"
 
 
-def test_frontend_uses_audius_first_and_keeps_spotify_queue_fallback():
+def test_frontend_uses_audius_first_and_stays_within_single_player():
     source = (Path(__file__).resolve().parents[1] / "frontend" / "index.html").read_text(encoding="utf-8")
     assert "resolveSmartPlayback(song, excludedProviders)" in source
     assert 'provider === "audius"' in source
-    assert "showSpotifyFallback(song, resolution?.spotify_url)" in source
+    assert "showPlaybackUnavailable(song)" in source
     assert 'musicPlayer.classList.remove("mode-full")' in source
     assert '`${API_BASE}/playback/resolve?' in source
     assert "findAudiusTrack(song)" not in source

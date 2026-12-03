@@ -1,0 +1,5 @@
+﻿Upstream: https://github.com/IshiakiZ/liquid-glass-web
+Version: 1.3.0
+Preset: iOS 26
+License: MIT
+Vendored locally; no CDN runtime dependency.

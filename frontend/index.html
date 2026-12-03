@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-glass-preset="ios26">
+<html lang="en">
 <head>
 
 <meta charset="UTF-8">
@@ -1033,30 +1033,30 @@ main {
     display: inline-flex;
     align-items: center;
     gap: 7px;
-    border-color: rgba(230,176,106,.48);
-    background: rgba(230,176,106,.11);
-    color: #f4e8d4;
+    border-color: rgba(124,92,255,.65);
+    background: rgba(124,92,255,.14);
+    color: white;
     font-weight: 650;
 }
 
 @media (hover: hover) {
 
     .modalButtons .previewBtn:hover {
-        transform: translateY(-3px);
-        background: rgba(230,176,106,.2);
-        border-color: rgba(244,194,127,.78);
-        color: #fff3e1;
-        box-shadow: 0 12px 28px rgba(180,105,42,.22);
+        transform: translateY(-6px);
+        background: rgba(124,92,255,.30);
+        border-color: rgba(160,140,255,.9);
+        color: white;
+        box-shadow: 0 14px 32px rgba(124,92,255,.35);
     }
 
 }
 
 .modalButtons .previewBtn:active {
-    transform: translateY(-1px) scale(.98);
-    background: rgba(230,176,106,.2);
-    border-color: rgba(244,194,127,.78);
-    color: #fff3e1;
-    box-shadow: 0 8px 18px rgba(180,105,42,.18);
+    transform: translateY(-6px);
+    background: rgba(124,92,255,.30);
+    border-color: rgba(160,140,255,.9);
+    color: white;
+    box-shadow: 0 14px 32px rgba(124,92,255,.35);
 }
 
 /* Full song player panel */
@@ -1981,7 +1981,6 @@ html[lang="fa"] .hero h1 { font-family: "Cormorant Garamond", "Iowan Old Style",
 /* MF-EXTRAS-END */
 </style>
 <link rel="stylesheet" href="/auth.css">
-<link rel="stylesheet" href="/vendor/liquid-glass/liquid-glass.css">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <script defer src="https://cdn.jsdelivr.net/npm/lenis@1.3.11/dist/lenis.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/@barba/core@2.10.3/dist/barba.umd.js"></script>
@@ -2020,35 +2019,7 @@ html.barba-leaving #pageShell { opacity:0; }
 @media(max-width:700px) { .musicPlayer.mode-full { left:10px; right:10px; bottom:calc(10px + env(safe-area-inset-bottom)); width:auto; } .musicPlayer.minimized { left:12px; right:auto; width:min(290px,calc(100% - 24px)); } }
 @media(prefers-reduced-motion:reduce) { #pageShell { animation:none !important; transition:none !important; } :where(button,a[role="button"],.historyItem,.smallBtn) { transition:none !important; } }
 </style>
-<style id="mf-liquid-glass-theme">
-/* iOS 26 Liquid Glass preset, tuned to MusicFinder's amber palette. */
-:root[data-glass-preset="ios26"] {
-    --glass-accent: #d99a50;
-    --glass-accent-contrast: #754116;
-    --glass-accent-contrast-dark: #f2bf79;
-    --glass-opacity: .16;
-    --glass-opacity-dark: .34;
-    --glass-opacity-text: .60;
-    --glass-opacity-text-dark: .68;
-    --glass-shadow-strength: .9;
-    --glass-blur: 18px;
-    --glass-saturation: 1.75;
-    --glass-brightness: 1.08;
-}
-/* Liquid Glass paints its own refraction/highlight layers; hosts must stay transparent. */
-:where(.glass) {
-    background: transparent !important;
-    border-color: transparent !important;
-    backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
-    box-shadow: 0 12px 32px rgba(0,0,0,.18) !important;
-}
-:where(.glass-button) {
-    background: transparent !important;
-    border-color: transparent !important;
-    box-shadow: none !important;
-}
-.glass:focus-visible, .glass-button:focus-visible { outline: 2px solid rgba(230,176,106,.9); outline-offset: 3px; }
+<style id="mf-mobile-details-tuning">
 .detailsAlbumToggle {
     display:flex; align-items:center; justify-content:space-between; gap:12px; width:100%;
     margin-top:12px; padding:13px 15px; border:1px solid rgba(230,176,106,.24); border-radius:15px;
@@ -2068,7 +2039,22 @@ html.barba-leaving #pageShell { opacity:0; }
 .detailsAlbumTrackInfo small { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--muted); font-size:11px; }
 /* Touch-first layout for iOS Safari and Android Chrome. */
 @media (max-width: 700px) {
-    html, body { min-width: 320px; overscroll-behavior-x: none; }
+    html, body { width:100%; max-width:100%; min-width:320px; overflow-x:clip; overscroll-behavior-x:none; }
+    main { width:calc(100vw - 24px); max-width:1250px; min-width:0; }
+    .navbar { width:100vw; max-width:100%; min-width:0; padding:0 12px; gap:8px; }
+    .logo { min-width:0; flex:1 1 auto; gap:7px; font-size:clamp(16px, 4.4vw, 19px); }
+    .siteLogoMark { width:28px; height:28px; flex:0 0 28px; }
+    .logoText { white-space:nowrap; }
+    .navRight { min-width:0; flex:0 0 auto; gap:8px; }
+    .authArea { min-width:0; flex:0 1 auto; gap:6px; }
+    .authSignOut { padding:8px 9px; font-size:12px; white-space:nowrap; }
+    .menuButton { width:42px; height:42px; flex:0 0 42px; }
+    .searchBox { width:calc(100vw - 24px); max-width:100%; min-width:0; }
+    .searchBox > * { min-width:0; }
+    .searchBtn { width:100%; max-width:100%; min-width:0; }
+    .hero p { width:100%; max-width:calc(100vw - 40px); padding-inline:8px; font-size:15px; }
+    .searchMode { width:calc(100vw - 24px) !important; max-width:100% !important; min-width:0 !important; display:grid !important; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr) !important; box-sizing:border-box; }
+    .searchMode button { width:100%; max-width:100%; min-width:0 !important; white-space:normal !important; overflow-wrap:anywhere; line-height:1.3; padding:10px 8px; }
     body { padding-bottom: calc(104px + env(safe-area-inset-bottom)); }
     .musicPlayer.mode-full {
         left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom));
@@ -2097,9 +2083,8 @@ html.barba-leaving #pageShell { opacity:0; }
     .musicPlayer.minimized { padding:9px; }
     .musicPlayer.minimized .playerInfo { max-width:calc(100% - 112px); }
 }
-@media (prefers-reduced-motion: reduce) { .lb, .lb-interactive { transition:none !important; } }
+
 </style>
-<script defer src="/vendor/liquid-glass/liquid-glass.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
 <script src="/auth-client.js"></script>
 <script src="/auth-ui.js"></script>
@@ -3847,7 +3832,6 @@ async function toggleDetailsAlbum(albumId) {
                     </button>
                 `).join("")}
             </div>` : `<div class="empty">No tracks found for this album.</div>`;
-        if (typeof window.mfApplyLiquidGlass === "function") window.mfApplyLiquidGlass(panel);
     } catch (error) {
         console.warn("Could not load Details album tracks:", error && error.message);
         if (panel.dataset.albumId === albumId) panel.innerHTML = `<div class="empty">Could not load this album. Try again.</div>`;
@@ -6865,58 +6849,7 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 </script>
 
-<script>
-/* Apply iOS 26 Liquid Glass to static and dynamically rendered MusicFinder UI. */
-(function () {
-    const surfaceSelector = ".glass, .musicPlayer, .modal, .menuDrawer, .searchBox, .mfPicker, .mfPl";
-    const controlSelector = "button, a.primary, a.smallBtn, a.menuItem, [role='button']";
 
-    function markGlassSurface(element) {
-        element.classList.add("glass");
-        element.setAttribute("data-glass-tone", "dark");
-    }
-
-    function markGlassControl(element) {
-        element.classList.add("glass", "glass-button");
-        element.setAttribute("data-glass-tone", "dark");
-        element.setAttribute("data-glass-interactive", "");
-        if (element.matches(".searchBtn, .playBtn, .previewBtn")) {
-            element.classList.add("glass-prominent");
-            element.setAttribute("data-glass-tint", "#d99a50");
-        }
-        if (element.matches(".smallBtn, .playerButton, .playerPlay, .menuButton, .navButton, .closeMenu, .playerMinBtn, .playerCloseBtn")) {
-            element.setAttribute("data-glass-size", "small");
-        }
-    }
-
-    function decorateGlassNode(node) {
-        if (!node || node.nodeType !== 1) return;
-        if (node.matches(surfaceSelector)) markGlassSurface(node);
-        if (node.matches(controlSelector)) markGlassControl(node);
-        node.querySelectorAll(surfaceSelector).forEach(markGlassSurface);
-        node.querySelectorAll(controlSelector).forEach(markGlassControl);
-    }
-
-    function applyLiquidGlass(root = document) {
-        if (root === document) {
-            document.querySelectorAll(surfaceSelector).forEach(markGlassSurface);
-            document.querySelectorAll(controlSelector).forEach(markGlassControl);
-        } else decorateGlassNode(root);
-    }
-
-    window.mfApplyLiquidGlass = applyLiquidGlass;
-    applyLiquidGlass();
-
-    if (window.MutationObserver && document.body) {
-        const observer = new MutationObserver(records => {
-            for (const record of records) {
-                record.addedNodes.forEach(decorateGlassNode);
-            }
-        });
-        observer.observe(document.body, { childList: true, subtree: true });
-    }
-})();
-</script>
 
 </body>
 </html>

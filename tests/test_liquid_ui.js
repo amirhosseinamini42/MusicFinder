@@ -48,17 +48,21 @@ assert.match(home, /@media \(max-width: 700px\)[\s\S]*?safe-area-inset-bottom/,
     "touch-first player layout accounts for mobile safe areas");
 assert.match(home, /playerButton \{ width: 44px; height: 44px; \}/,
     "mobile player controls meet a 44px touch target");
-assert.match(home, /data-glass-preset="ios26"/);
-assert.match(home, /\/vendor\/liquid-glass\/liquid-glass\.css/);
-assert.match(home, /\/vendor\/liquid-glass\/liquid-glass\.js/);
-assert.match(home, /function applyLiquidGlass\(root = document\)/);
-assert.match(home, /element\.classList\.add\("glass", "glass-button"\)/);
-assert.match(home, /data-glass-interactive/);
-assert.match(home, /data-glass-tint", "#d99a50"/);
-assert.ok(fs.existsSync("frontend/vendor/liquid-glass/LICENSE"), "Liquid Glass's MIT license is bundled");
-assert.ok(fs.existsSync("frontend/vendor/liquid-glass/liquid-glass.css"), "Liquid Glass styles are vendored locally");
-assert.ok(fs.existsSync("frontend/vendor/liquid-glass/liquid-glass.js"), "Liquid Glass runtime is vendored locally");
-assert.match(fs.readFileSync("frontend/vendor/liquid-glass/liquid-glass.js", "utf8"), /const VERSION = '1\.3\.0'/);
+assert.doesNotMatch(home, /data-glass-preset|vendor\/liquid-glass|applyLiquidGlass|glass-button|data-glass-interactive/,
+    "the experimental library must not override MusicFinder surfaces or global button styles");
+assert.match(home, /\.glass \{\s*background: linear-gradient\(160deg, rgba\(255,226,190,.085\), rgba\(255,226,190,.04\)\)/,
+    "the original restrained warm glass surface is restored");
+assert.match(home, /\.musicPlayer \{[\s\S]*?backdrop-filter: blur\(22px\)/,
+    "the unified player retains its own native frosted-glass treatment");
+assert.match(home, /id="mf-mobile-details-tuning"/);
+assert.match(home, /\.navbar \{ width:100vw; max-width:100%; min-width:0; padding:0 12px; gap:8px; \}/,
+    "mobile navigation stays within the device viewport");
+assert.match(home, /\.searchBox \{ width:calc\(100vw - 24px\); max-width:100%; min-width:0; \}/,
+    "mobile search surface is explicitly constrained to the viewport");
+assert.match(home, /\.searchMode \{ width:calc\(100vw - 24px\) !important;[\s\S]*?display:grid !important; grid-template-columns:minmax\(0, 1fr\) minmax\(0, 1fr\) !important;/,
+    "mobile search modes use a balanced two-column layout without horizontal overflow");
+assert.match(home, /\.searchMode button \{ width:100%; max-width:100%; min-width:0 !important; white-space:normal !important;/,
+    "long mobile search-mode labels wrap instead of being clipped");
 assert.doesNotMatch(home, /vendor\/fluidkit/);
 assert.match(home, /async function toggleDetailsAlbum\(albumId\)/,
     "song Details can expand its own album tracklist");
@@ -253,7 +257,7 @@ async function runTransport(statuses, targetTrackId = "track-1", isStopped = fal
     role = "user";
     await shortcutContext.checkAdminShortcut({ access_token: "session-token" });
     assert.equal(link.hidden, true, "ordinary users do not receive the shortcut");
-    console.log("liquid UI + upload regression checks: PASS");
+    console.log("MusicFinder visual + upload regression checks: PASS");
 })().catch(error => {
     console.error(error);
     process.exitCode = 1;

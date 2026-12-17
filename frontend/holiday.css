@@ -162,6 +162,7 @@ html::after {
     border-color: rgba(224,193,151,.22) !important;
     box-shadow: 0 20px 80px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,242,226,.05) !important;
 }
+.podcastSearch { max-width:714px; }
 .searchBox input {
     min-width: 0;
     flex: 1;

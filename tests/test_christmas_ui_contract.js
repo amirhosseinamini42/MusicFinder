@@ -36,6 +36,8 @@ assert.match(home, /data-christmas-track/);
 assert.match(home, /window\.playChristmasTrack/);
 assert.match(home, /updates\.href = "\/updates"/);
 assert.match(home, /mfMenuPodcasts/);
+assert.match(home, /after\.after\(podcasts\);\s*podcasts\.after\(f\);\s*f\.after\(p\);\s*p\.after\(updates\)/);
+assert.match(holiday, /\.podcastSearch\s*\{\s*max-width:714px/);
 for (const page of [home, podcasts, updates, admin]) {
     assert.ok(page.includes(previewApi), "Every Preview page must call this branch's API Preview, not Production or an old deployment");
 }

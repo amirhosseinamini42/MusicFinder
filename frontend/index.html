@@ -6971,7 +6971,7 @@ function showTelegramPanel(query, copied) {
             const updates = document.createElement("a");
             updates.className = "menuItem"; updates.id = "mfMenuUpdates"; updates.href = "/updates";
             updates.innerHTML = `<span data-t="navUpdates">${t("navUpdates")}</span><span class="mfUpdatesUnreadDot" id="mfUpdatesMenuDot" hidden aria-label="Unread updates"></span>`;
-            after.after(f); f.after(p); p.after(podcasts); podcasts.after(updates);
+            after.after(podcasts); podcasts.after(f); f.after(p); p.after(updates);
         }
     }
     function renderEmail() {

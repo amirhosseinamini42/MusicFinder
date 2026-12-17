@@ -9,16 +9,21 @@ from __future__ import annotations
 
 import asyncio
 import ipaddress
+import mimetypes
+import re
 import socket
 import time
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 from typing import Any
-from urllib.parse import urljoin, urlsplit
+from urllib.parse import quote, urljoin, urlsplit
 
 import httpx
 from defusedxml import ElementTree as SafeET
 from fastapi import APIRouter, HTTPException, Query
+from fastapi import Header
+from fastapi.responses import StreamingResponse
+from starlette.background import BackgroundTask
 
 router = APIRouter(prefix="/podcasts", tags=["Podcasts"])
 
@@ -295,3 +300,121 @@ async def podcast_episodes(
     }
     _store_cache(cache_key, result)
     return result
+
+
+def _validate_download_range(value: str | None) -> str | None:
+    if not value:
+        return None
+    value = value.strip()
+    # A single byte range is enough for Safari's download/resume requests.
+    if len(value) > 100 or not re.fullmatch(r"bytes=(?:\d+-\d*|-\d+)", value, re.IGNORECASE):
+        raise HTTPException(status_code=416, detail={"code": "invalid_download_range"})
+    return value
+
+
+def _download_filename(title: str, content_type: str, source_url: str) -> str:
+    base = re.sub(r"[^\w .()-]+", "_", title, flags=re.UNICODE).strip(" ._")[:100]
+    base = base or "podcast-episode"
+    mime = content_type.split(";", 1)[0].strip().lower()
+    known_extensions = {
+        "audio/mpeg": ".mp3", "audio/mp4": ".m4a", "audio/x-m4a": ".m4a",
+        "audio/aac": ".aac", "audio/ogg": ".ogg", "audio/wav": ".wav",
+        "audio/x-wav": ".wav", "audio/flac": ".flac",
+    }
+    extension = known_extensions.get(mime) or mimetypes.guess_extension(mime) or urlsplit(source_url).path.rsplit(".", 1)[-1]
+    if not str(extension).startswith("."):
+        extension = "." + str(extension)
+    if not re.fullmatch(r"\.[A-Za-z0-9]{1,8}", extension):
+        extension = ".audio"
+    return base + extension.lower()
+
+
+@router.get("/{collection_id}/episodes/download")
+async def download_podcast_episode(
+    collection_id: int,
+    episode_id: str = Query(..., min_length=1, max_length=500),
+    range_header: str | None = Header(default=None, alias="Range"),
+):
+    """Stream a publisher-hosted episode as an attachment, preserving byte ranges for iOS Safari."""
+    if collection_id <= 0:
+        raise HTTPException(status_code=400, detail={"code": "invalid_podcast_id"})
+    requested_range = _validate_download_range(range_header)
+    catalog = await podcast_episodes(collection_id, 100)
+    episode = next((item for item in catalog.get("episodes", []) if item.get("id") == episode_id), None)
+    if not episode or not episode.get("audio_url"):
+        raise HTTPException(status_code=404, detail={"code": "podcast_episode_audio_not_found"})
+
+    current_url = _safe_public_https_url(episode["audio_url"])
+    client = httpx.AsyncClient(timeout=REQUEST_TIMEOUT, follow_redirects=False)
+    upstream = None
+    try:
+        request_headers = {"Accept": "audio/*, application/octet-stream;q=0.8", "Accept-Encoding": "identity"}
+        if requested_range:
+            request_headers["Range"] = requested_range
+        for redirect_count in range(MAX_REDIRECTS + 1):
+            request = client.build_request("GET", current_url, headers=request_headers)
+            upstream = await client.send(request, stream=True)
+            if upstream.status_code in (301, 302, 303, 307, 308):
+                location = upstream.headers.get("location")
+                await upstream.aclose()
+                upstream = None
+                if not location or redirect_count >= MAX_REDIRECTS:
+                    raise HTTPException(status_code=502, detail={"code": "podcast_download_redirect_invalid"})
+                current_url = _safe_public_https_url(urljoin(current_url, location))
+                continue
+            if upstream.status_code not in (200, 206):
+                if upstream.status_code == 416:
+                    raise HTTPException(status_code=416, detail={"code": "podcast_download_range_not_satisfiable"})
+                raise HTTPException(status_code=502, detail={"code": "podcast_download_unavailable"})
+            content_type = upstream.headers.get("content-type", "application/octet-stream").split(";", 1)[0].strip().lower()
+            if not (content_type.startswith("audio/") or content_type == "application/octet-stream"):
+                raise HTTPException(status_code=502, detail={"code": "podcast_download_content_type_invalid"})
+
+            filename = _download_filename(episode.get("title") or "podcast-episode", content_type, current_url)
+            ascii_filename = re.sub(r"[^A-Za-z0-9._ -]+", "_", filename).strip(" .") or "podcast-episode.audio"
+            response_headers = {
+                "Content-Disposition": f"attachment; filename=\"{ascii_filename}\"; filename*=UTF-8''{quote(filename)}",
+                "Cache-Control": "private, no-store, max-age=0",
+                "X-Content-Type-Options": "nosniff",
+                # Prevent the API's GZip middleware from transforming already-compressed audio/ranges.
+                "Content-Encoding": "identity",
+            }
+            for header in ("content-length", "content-range"):
+                if upstream.headers.get(header):
+                    response_headers[header.title()] = upstream.headers[header]
+            if upstream.headers.get("accept-ranges"):
+                response_headers["Accept-Ranges"] = upstream.headers["accept-ranges"]
+            elif upstream.status_code == 206:
+                response_headers["Accept-Ranges"] = "bytes"
+
+            async def stream_audio():
+                try:
+                    async for chunk in upstream.aiter_bytes():
+                        yield chunk
+                finally:
+                    await upstream.aclose()
+                    await client.aclose()
+
+            return StreamingResponse(
+                stream_audio(),
+                status_code=upstream.status_code,
+                media_type=content_type,
+                headers=response_headers,
+                background=BackgroundTask(client.aclose),
+            )
+        raise HTTPException(status_code=502, detail={"code": "podcast_download_redirect_invalid"})
+    except HTTPException:
+        if upstream is not None:
+            await upstream.aclose()
+        await client.aclose()
+        raise
+    except httpx.TimeoutException:
+        if upstream is not None:
+            await upstream.aclose()
+        await client.aclose()
+        raise HTTPException(status_code=504, detail={"code": "podcast_download_timeout"})
+    except httpx.HTTPError:
+        if upstream is not None:
+            await upstream.aclose()
+        await client.aclose()
+        raise HTTPException(status_code=502, detail={"code": "podcast_download_unavailable"})

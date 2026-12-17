@@ -134,6 +134,7 @@ html.barba-leaving #pageShell { opacity:0; transform:translateY(8px); }
 @media(max-width:700px) { .bar { padding-left:12px; padding-right:12px; flex-wrap:wrap; } .barBrand { gap:8px; } .logo { font-size:16px; } .backWebsite { padding:8px 9px; font-size:11px; } .who { flex-wrap:wrap; justify-content:flex-end; gap:6px; } main { width:calc(100% - 20px); margin-top:18px; } .glass { padding:16px; } }
 @media(prefers-reduced-motion:reduce) { #pageShell{animation:none!important;transition:none!important} .btn,.tabs button,.stat.statBtn{transition:none!important} }
 </style>
+<link rel="stylesheet" href="/holiday.css">
 </head>
 <body class="mf-admin" data-barba="wrapper">
 <div id="pageShell" data-barba="container" data-barba-namespace="admin">
@@ -185,7 +186,7 @@ const ERR = {
     nothing_to_upload: "There is nothing to upload.", bad_status: "Unknown status filter."
 };
 const STATUS_LABEL = { draft: "Draft", review: "Pending Review", published: "Published", unpublished: "Unpublished" };
-const TAB_LABEL = { dashboard: "Dashboard", upload: "Upload", tracks: "Tracks", admins: "Administrators" };
+const TAB_LABEL = { dashboard: "Dashboard", upload: "Upload", tracks: "Tracks", updates: "Updates", maintenance: "Site maintenance", admins: "Administrators" };
 const msgFor = c => ERR[c] || "Something went wrong. Please try again.";
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
 const $ = s => document.querySelector(s);
@@ -266,7 +267,7 @@ const snap = () => ({ tab, filter: tracksFilter, stack: navStack.map(x => ({ tab
 function readAdminRoute() {
     const parts = location.pathname.replace(/\/+$/, "").split("/").filter(Boolean);
     const key = parts[1] || "dashboard";
-    const routes = { dashboard: "dashboard", upload: "upload", tracks: "tracks", administrators: "admins", admins: "admins" };
+    const routes = { dashboard: "dashboard", upload: "upload", tracks: "tracks", updates: "updates", maintenance: "maintenance", administrators: "admins", admins: "admins" };
     return { tab: routes[key] || "dashboard", filter: new URLSearchParams(location.search).get("status") || "" };
 }
 function adminUrl() { return tab === "dashboard" ? "/adminpanel" : "/adminpanel/" + (tab === "admins" ? "administrators" : tab); }
@@ -294,21 +295,30 @@ window.addEventListener("popstate", e => {                         // browser / 
 
 /* ---------- shell ---------- */
 function renderShell() {
-    if (tab === "admins" && me.role !== "owner") tab = "dashboard";
-    const tabs = [["dashboard", "Dashboard"], ["upload", "Upload"], ["tracks", "Tracks"]];
-    if (me.role === "owner") tabs.push(["admins", "Administrators"]);
+    if ((tab === "admins" || tab === "maintenance") && me.role !== "owner") tab = "dashboard";
+    const tabs = [["dashboard", "Dashboard"], ["upload", "Upload"], ["tracks", "Tracks"], ["updates", "Updates"]];
+    if (me.role === "owner") tabs.push(["maintenance", "Site maintenance"], ["admins", "Administrators"]);
+    const sectionMeta = {
+        dashboard: ["Dashboard", "Review MusicFinder activity and track statuses."],
+        upload: ["Upload a track", "Add an audio file and cover. New tracks stay as drafts until you review and publish them."],
+        tracks: ["Track library", "Search, preview, edit, publish, unpublish, or remove uploaded tracks."],
+        updates: ["Updates & announcements", "Share clear news about new features, improvements and fixes."],
+        maintenance: ["Site maintenance", "Temporarily pause public-facing MusicFinder pages while keeping sign-in and admin tools available."],
+        admins: ["Administrator access", "Grant or revoke access for verified MusicFinder accounts. Only the owner can change this list."]
+    };
+    const [sectionTitle, sectionDescription] = sectionMeta[tab] || sectionMeta.dashboard;
     const prev = navStack[navStack.length - 1];
     const here = TAB_LABEL[tab] + (tab === "tracks" && tracksFilter ? " · " + (STATUS_LABEL[tracksFilter] || tracksFilter) : "");
     const crumb = [...navStack.map(x => TAB_LABEL[x.tab] || ""), here].join(" › ");
     const navRow = prev
         ? `<div class="navRow"><button class="btn sm backBtn" id="navBack" type="button">← Back to ${esc(TAB_LABEL[prev.tab] || "previous view")}</button><span class="crumb">${esc(crumb)}</span></div>`
         : "";
-    $("#app").innerHTML = `<h1>Music management</h1><p class="muted">Upload, review and publish tracks.</p>
+    $("#app").innerHTML = `<h1>${esc(sectionTitle)}</h1><p class="muted">${esc(sectionDescription)}</p>
         <div class="tabs" role="tablist">${tabs.map(([k, l]) => `<button role="tab" data-tab="${k}" class="${tab === k ? "active" : ""}">${l}</button>`).join("")}</div>
         ${navRow}<div id="panel"></div>`;
     document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => openTab(b.dataset.tab));
     const nb = $("#navBack"); if (nb) nb.onclick = goBack;
-    ({ dashboard: viewDashboard, upload: viewUpload, tracks: viewTracks, admins: viewAdmins }[tab] || viewDashboard)();
+    ({ dashboard: viewDashboard, upload: viewUpload, tracks: viewTracks, updates: viewUpdates, maintenance: viewMaintenance, admins: viewAdmins }[tab] || viewDashboard)();
 }
 const note = (el, text, kind = "err") => { el.innerHTML = text ? `<div class="msg ${kind}">${esc(text)}</div>` : ""; };
 
@@ -646,6 +656,96 @@ function rowHtml(t) {
         <td><span class="pill ${esc(t.status)}">${esc(STATUS_LABEL[t.status] || t.status)}</span>${t.is_unreleased ? ' <span class="pill unreleased">Unreleased</span>' : ""}</td>
         <td class="muted">${t.has_audio ? "audio ✓" : "no audio"} · ${t.has_cover ? "cover ✓" : "no cover"}${t.audio_pending ? " · pending" : ""}</td>
         <td><div style="display:flex;gap:6px;flex-wrap:wrap">${acts.map(([a, l]) => `<button class="btn sm" data-act="${a}" data-id="${esc(t.id)}">${l}</button>`).join("")}<button class="btn sm danger" data-act="delete" data-id="${esc(t.id)}">Delete</button></div></td></tr>`;
+}
+
+/* ---------- Updates: public-facing notes and announcements ---------- */
+async function viewUpdates() {
+    const p = $("#panel");
+    p.innerHTML = `<div class="glass"><h2>Updates & Announcements</h2><p class="muted">Share new features, useful improvements and fixes with everyone using MusicFinder.</p>
+        <form id="uForm">
+            <input type="hidden" id="uId">
+            <div class="row"><div><label for="uTitleEn">Title (English)</label><input id="uTitleEn" type="text" maxlength="180" required></div><div><label for="uTitleFa">عنوان (فارسی)</label><input id="uTitleFa" type="text" maxlength="180" dir="rtl" required></div></div>
+            <div class="row"><div><label for="uSummaryEn">Short description (English)</label><textarea id="uSummaryEn" maxlength="360" rows="2"></textarea></div><div><label for="uSummaryFa">توضیح کوتاه (فارسی)</label><textarea id="uSummaryFa" maxlength="360" rows="2" dir="rtl"></textarea></div></div>
+            <div class="row"><div><label for="uBodyEn">Full details (English)</label><textarea id="uBodyEn" maxlength="12000" rows="5"></textarea></div><div><label for="uBodyFa">جزئیات کامل (فارسی)</label><textarea id="uBodyFa" maxlength="12000" rows="5" dir="rtl"></textarea></div></div>
+            <div class="row"><div><label for="uKind">Category</label><select id="uKind"><option value="feature">New feature</option><option value="improvement">Improvement</option><option value="fix">Fix</option><option value="announcement">Announcement</option><option value="maintenance">Maintenance</option></select></div><div><label for="uVersion">Version (optional)</label><input id="uVersion" type="text" maxlength="40" placeholder="e.g. 1.4.0"></div></div>
+            <div class="row"><div><label for="uPublishAt">Schedule publication (optional)</label><input id="uPublishAt" type="datetime-local"></div><label class="check"><input id="uPinned" type="checkbox"> Pin this update at the top</label></div>
+            <p class="muted">Choose a future time to publish it automatically. Leave the time empty to publish now.</p>
+            <div class="actions"><button class="btn primary" type="submit" id="uSave">Save as draft</button><button class="btn" type="button" id="uPublish">Publish / Schedule</button><button class="btn hidden" type="button" id="uCancel">Cancel edit</button></div><div id="uMsg"></div>
+        </form></div><div class="glass" style="margin-top:16px"><h2>Published & draft updates</h2><div class="tableWrap" id="uList"><div class="muted">Loading…</div></div></div>`;
+    const form = $("#uForm");
+    const readForm = status => ({
+        title_en: $("#uTitleEn").value.trim(), title_fa: $("#uTitleFa").value.trim(),
+        summary_en: $("#uSummaryEn").value.trim(), summary_fa: $("#uSummaryFa").value.trim(),
+        body_en: $("#uBodyEn").value, body_fa: $("#uBodyFa").value,
+        kind: $("#uKind").value, version: $("#uVersion").value.trim(),
+        publish_at: $("#uPublishAt").value ? new Date($("#uPublishAt").value).toISOString() : null,
+        pinned: $("#uPinned").checked, status
+    });
+    function resetForm() { form.reset(); $("#uId").value = ""; $("#uCancel").classList.add("hidden"); $("#uSave").textContent = "Save as draft"; }
+    async function save(status) {
+        if (!form.reportValidity()) return;
+        const id = $("#uId").value, body = readForm(status);
+        try {
+            if (id) await api(`/admin/updates/${encodeURIComponent(id)}`, { method: "PATCH", body });
+            else await api("/admin/updates", { method: "POST", body });
+            resetForm(); note($("#uMsg"), status === "published" ? "Update published." : "Draft saved.", "ok");
+            await load();
+        } catch (e) { note($("#uMsg"), msgFor(e.code)); }
+    }
+    form.onsubmit = e => { e.preventDefault(); save("draft"); };
+    $("#uPublish").onclick = () => save("published");
+    $("#uCancel").onclick = resetForm;
+    async function load() {
+        try {
+            const r = await api("/admin/updates"), rows = r.updates || [];
+            $("#uList").innerHTML = rows.length ? `<table><thead><tr><th>Update</th><th>Category</th><th>Status</th><th>Actions</th></tr></thead><tbody>${rows.map(x => {
+                const scheduled = x.status === "published" && x.publish_at && new Date(x.publish_at).getTime() > Date.now();
+                const label = scheduled ? "Scheduled" : x.status;
+                return `<tr><td><b>${esc(x.title_en)}</b><br><span class="muted">${esc(x.title_fa)}</span>${x.pinned ? " · 📌" : ""}</td><td>${esc(x.kind)}</td><td><span class="pill ${esc(x.status)}">${esc(label)}</span></td><td><div class="actions" style="margin:0"><button class="btn sm" data-u-edit="${esc(x.id)}">Edit</button>${x.status === "published" ? `<button class="btn sm" data-u-draft="${esc(x.id)}">Unpublish</button>` : `<button class="btn sm" data-u-publish="${esc(x.id)}">Publish</button>`}${x.status !== "archived" ? `<button class="btn sm" data-u-archive="${esc(x.id)}">Archive</button>` : ""}<button class="btn sm danger" data-u-delete="${esc(x.id)}">Delete</button></div></td></tr>`;
+            }).join("")}</tbody></table>` : `<div class="muted">No updates yet. Create the first one above.</div>`;
+            $("#uList").querySelectorAll("[data-u-edit]").forEach(b => b.onclick = () => {
+                const x = rows.find(row => row.id === b.dataset.uEdit); if (!x) return;
+                $("#uId").value = x.id;
+                const values = { uTitleEn:x.title_en, uTitleFa:x.title_fa, uSummaryEn:x.summary_en, uSummaryFa:x.summary_fa, uBodyEn:x.body_en, uBodyFa:x.body_fa, uKind:x.kind, uVersion:x.version, uPinned:x.pinned };
+                Object.entries(values).forEach(([id,value]) => { const el = document.getElementById(id); if (el.type === "checkbox") el.checked = !!value; else el.value = value || ""; });
+                $("#uPublishAt").value = x.publish_at ? new Date(x.publish_at).toISOString().slice(0,16) : "";
+                $("#uCancel").classList.remove("hidden"); $("#uSave").textContent = "Save changes"; form.scrollIntoView({ behavior:"smooth", block:"start" });
+            });
+            $("#uList").querySelectorAll("[data-u-publish]").forEach(b => b.onclick = async () => { try { await api(`/admin/updates/${b.dataset.uPublish}`, { method:"PATCH", body:{status:"published"} }); await load(); } catch(e) { note($("#uMsg"),msgFor(e.code)); } });
+            $("#uList").querySelectorAll("[data-u-draft]").forEach(b => b.onclick = async () => { try { await api(`/admin/updates/${b.dataset.uDraft}`, { method:"PATCH", body:{status:"draft"} }); await load(); } catch(e) { note($("#uMsg"),msgFor(e.code)); } });
+            $("#uList").querySelectorAll("[data-u-archive]").forEach(b => b.onclick = async () => { try { await api(`/admin/updates/${b.dataset.uArchive}`, { method:"PATCH", body:{status:"archived"} }); await load(); } catch(e) { note($("#uMsg"),msgFor(e.code)); } });
+            $("#uList").querySelectorAll("[data-u-delete]").forEach(b => b.onclick = async () => { if (!confirm("Permanently delete this update?")) return; try { await api(`/admin/updates/${b.dataset.uDelete}`, { method:"DELETE" }); await load(); } catch(e) { note($("#uMsg"),msgFor(e.code)); } });
+        } catch (e) { $("#uList").innerHTML = `<div class="msg err">${esc(msgFor(e.code))}</div>`; }
+    }
+    load();
+}
+
+/* ---------- Maintenance: owner-only site availability switch ---------- */
+async function viewMaintenance() {
+    const p = $("#panel");
+    p.innerHTML = `<div class="glass"><h2>Maintenance mode</h2><p class="muted">Temporarily place the public MusicFinder website behind a maintenance screen. Admin Panel remains accessible.</p><div id="mState" class="msg">Loading current status…</div>
+        <label class="check"><input id="mEnabled" type="checkbox"> Enable maintenance mode</label>
+        <div class="row"><div><label for="mMessageEn">Message (English)</label><textarea id="mMessageEn" maxlength="500"></textarea></div><div><label for="mMessageFa">پیام (فارسی)</label><textarea id="mMessageFa" maxlength="500" dir="rtl"></textarea></div></div>
+        <label for="mEnd">Estimated return time</label><input id="mEnd" type="datetime-local">
+        <div class="actions"><button class="btn primary" id="mSave">Save maintenance settings</button><button class="btn" id="mDisable">Disable maintenance</button></div><div id="mMsg"></div></div>`;
+    try {
+        const r = await api("/admin/maintenance"), m = r.maintenance || {};
+        $("#mEnabled").checked = !!m.maintenance_enabled;
+        $("#mMessageEn").value = m.message_en || "MusicFinder is getting an update. We’ll be back shortly.";
+        $("#mMessageFa").value = m.message_fa || "MusicFinder در حال به‌روزرسانی است. به‌زودی برمی‌گردیم.";
+        $("#mEnd").value = m.estimated_end_at ? new Date(m.estimated_end_at).toISOString().slice(0,16) : "";
+        $("#mState").textContent = m.maintenance_enabled ? "Maintenance is currently ENABLED." : "Public website is currently ONLINE.";
+    } catch (e) { note($("#mState"), msgFor(e.code)); }
+    async function save(enabled) {
+        try {
+            await api("/admin/maintenance", { method:"PUT", body:{ enabled, message_en:$("#mMessageEn").value, message_fa:$("#mMessageFa").value, estimated_end_at:$("#mEnd").value ? new Date($("#mEnd").value).toISOString() : null } });
+            $("#mEnabled").checked = enabled;
+            $("#mState").textContent = enabled ? "Maintenance is ENABLED. Public visitors will see the maintenance screen." : "Public website is ONLINE.";
+            note($("#mMsg"), enabled ? "Maintenance mode enabled." : "Maintenance mode disabled.", "ok");
+        } catch (e) { note($("#mMsg"), msgFor(e.code)); }
+    }
+    $("#mSave").onclick = () => save($("#mEnabled").checked);
+    $("#mDisable").onclick = () => save(false);
 }
 
 /* ---------- dialogs ---------- */

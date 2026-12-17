@@ -2089,6 +2089,7 @@ html.barba-leaving #pageShell { opacity:0; }
 }
 
 </style>
+<link rel="stylesheet" href="/holiday.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
 <script src="/auth-client.js"></script>
 <script src="/auth-ui.js"></script>
@@ -4412,6 +4413,67 @@ async function loadForYouRecommendations(artists, exploredTracks, recentSearches
         .slice(0, 8);
 }
 
+const CHRISTMAS_TRACKS = [
+    { id: "christmas-1", name: "Christmas pick 1", audioUrl: "/assets/christmas/christmas-1.mp3" },
+    { id: "christmas-2", name: "Christmas pick 2", audioUrl: "/assets/christmas/christmas-2.mp3" },
+    { id: "christmas-3", name: "Christmas pick 3", audioUrl: "/assets/christmas/christmas-3.mp3" }
+];
+let christmasTrackAvailabilityPromise = null;
+
+function christmasShelfMarkup() {
+    return `
+        <section class="mfChristmasShelf" aria-label="Christmas music">
+            <div class="mfChristmasShelfHead"><div><h3 data-t="christmasTitle">Christmas picks</h3><p data-t="christmasSubtitle">Three songs selected for the season.</p></div><span aria-hidden="true">❄ ✦ ❄</span></div>
+            <div class="forYouGrid" id="mfChristmasTrackGrid">
+                ${CHRISTMAS_TRACKS.map((track, index) => `<article class="mfChristmasTrack"><div class="mfChristmasTrackArt" aria-hidden="true">${index === 1 ? "✦" : "❄"}</div><h4 data-t="christmasSlot${index + 1}">Christmas pick ${index + 1}</h4><p data-t="christmasWaiting">Your song will appear here.</p><button type="button" data-christmas-track="${track.id}" data-ready="0" disabled data-t="christmasAdd">Waiting for audio</button></article>`).join("")}
+            </div>
+        </section>`;
+}
+
+function updateChristmasSlotLabels() {
+    const isFa = document.documentElement.lang === "fa";
+    document.querySelectorAll("[data-christmas-track]").forEach(button => {
+        const ready = button.dataset.ready === "1";
+        button.disabled = !ready;
+        button.textContent = ready ? (isFa ? "پخش آهنگ" : "Play song") : (isFa ? "در انتظار فایل صوتی" : "Waiting for audio");
+    });
+}
+
+async function refreshChristmasTrackAvailability() {
+    if (!christmasTrackAvailabilityPromise) {
+        christmasTrackAvailabilityPromise = Promise.all(CHRISTMAS_TRACKS.map(async track => {
+            try {
+                const response = await fetch(track.audioUrl, { method: "HEAD", cache: "no-store" });
+                return [track.id, response.ok && /^audio\//i.test(response.headers.get("content-type") || "")];
+            } catch { return [track.id, false]; }
+        }));
+    }
+    const availability = await christmasTrackAvailabilityPromise;
+    availability.forEach(([id, ready]) => {
+        const button = document.querySelector(`[data-christmas-track="${id}"]`);
+        if (button) button.dataset.ready = ready ? "1" : "0";
+    });
+    updateChristmasSlotLabels();
+}
+
+window.playChristmasTrack = function (trackId) {
+    const track = CHRISTMAS_TRACKS.find(item => item.id === trackId);
+    if (!track) return;
+    const song = {
+        id: track.id,
+        name: track.name,
+        artists: [{ name: "MusicFinder Christmas Collection" }],
+        album: { images: [] },
+        localAudioUrl: track.audioUrl
+    };
+    playMusicFinderSong(song, [song]);
+};
+
+document.addEventListener("click", event => {
+    const button = event.target.closest("[data-christmas-track]");
+    if (button && !button.disabled) window.playChristmasTrack(button.dataset.christmasTrack);
+});
+
 function renderForYou() {
 
     const container =
@@ -4436,9 +4498,11 @@ function renderForYou() {
 
     const recentSearches = Array.isArray(data.searches) ? data.searches.slice(0, 2) : [];
 
+    const christmasShelf = christmasShelfMarkup();
+
     if (!artists.length && !tracks.length && !recentSearches.length) {
 
-        container.innerHTML = `
+        container.innerHTML = christmasShelf + `
 
             <div class="empty glass">
 
@@ -4449,12 +4513,13 @@ function renderForYou() {
 
         `;
 
+        refreshChristmasTrackAvailability();
         return;
 
     }
 
 
-    let html = "";
+    let html = christmasShelf;
 
 
     if (artists.length) {
@@ -4659,10 +4724,12 @@ function renderForYou() {
     };
     if (cached && Date.now() - cached.time < 10 * 60 * 1000) {
         renderRecommendations(cached.items);
+        refreshChristmasTrackAvailability();
         return;
     }
     // Re-rendering the section must not replace an in-flight result with a
     // permanent loading placeholder or launch duplicate provider requests.
+    refreshChristmasTrackAvailability();
     if (sameRequestPending) return;
     loadForYouRecommendations(artists, tracks, recentSearches).then(recommendations => {
         forYouRecommendationCache.set(seedKey, { items: recommendations, time: Date.now() });
@@ -5329,6 +5396,43 @@ async function loadSmartPlaybackSong(song) {
     playerPlay.disabled = false;
     playerProgress.disabled = false;
     playerVolume.disabled = false;
+
+    // Curated files stored with the site use the same MusicFinder player as every streamed track.
+    if (song.localAudioUrl) {
+        currentPlaybackProvider = "local";
+        currentPlaybackSong = song;
+        currentPreviewSources = [song.localAudioUrl];
+        currentPreviewIndex = 0;
+        clearPlayerSourceAttribution();
+        const fullPlayerBody = document.getElementById("fullPlayerBody");
+        if (fullPlayerBody) fullPlayerBody.replaceChildren();
+        const fullPlayerNote = document.getElementById("fullPlayerNote");
+        if (fullPlayerNote) fullPlayerNote.textContent = "";
+        musicPlayer.classList.remove("mode-full");
+        playerTitle.textContent = song.name || "Christmas song";
+        const localArtists = song.artists?.map(item => item.name).filter(Boolean) || [];
+        playerArtist.textContent = `${localArtists.join(", ") || "MusicFinder"} · Christmas collection`;
+        playerCover.src = song.album?.images?.[0]?.url || "";
+        playerProgress.value = 0;
+        playerMiniFill.style.width = "0%";
+        playerCurrentTime.textContent = "0:00";
+        playerDuration.textContent = "0:00";
+        musicAudio.pause();
+        musicAudio.src = song.localAudioUrl;
+        musicAudio.load();
+        musicPlayer.classList.add("active");
+        try {
+            await musicAudio.play();
+            if (loadId === playerLoadId) setPlayerPlaying(true);
+        } catch (error) {
+            if (loadId === playerLoadId) {
+                setPlayerPlaying(false);
+                playerArtist.textContent = "This Christmas audio file couldn't be played. Check the MP3 file.";
+            }
+        }
+        return;
+    }
+
     currentPlaybackProvider = "lookup";
     currentPlaybackSong = song;
     clearPlayerSourceAttribution();
@@ -6446,7 +6550,14 @@ function showTelegramPanel(query, copied) {
     const esc = v => escapeHtml(v);
 
     const S = {
-        navFav: ["Favorites", "علاقه‌مندی‌ها"], navPl: ["Playlists", "پلی‌لیست‌ها"], navPodcasts: ["Podcasts", "پادکست‌ها"],
+        navFav: ["Favorites", "علاقه‌مندی‌ها"], navPl: ["Playlists", "پلی‌لیست‌ها"], navPodcasts: ["Podcasts", "پادکست‌ها"], navUpdates: ["Updates", "تازه‌ها"],
+        christmasTitle: ["Christmas picks", "انتخاب‌های کریسمسی"],
+        christmasSubtitle: ["Three songs selected for the season.", "سه آهنگ برای حال‌وهوای این فصل."],
+        christmasSlot1: ["Your Christmas pick 1", "انتخاب کریسمسی ۱"],
+        christmasSlot2: ["Your Christmas pick 2", "انتخاب کریسمسی ۲"],
+        christmasSlot3: ["Your Christmas pick 3", "انتخاب کریسمسی ۳"],
+        christmasWaiting: ["Your song will appear here.", "آهنگ انتخابی شما اینجا قرار می‌گیرد."],
+        christmasAdd: ["Waiting for audio", "در انتظار فایل صوتی"],
         favTitle: ["Favorite Songs", "آهنگ‌های مورد علاقه"],
         favSub: ["Songs you've saved with the heart button.", "آهنگ‌هایی که با دکمه قلب ذخیره کرده‌اید."],
         favEmpty: ["No favorite songs yet. Tap the heart on any song.", "هنوز آهنگ مورد علاقه‌ای ندارید. روی قلب کنار هر آهنگ بزنید."],
@@ -6850,14 +6961,17 @@ function showTelegramPanel(query, copied) {
         const alb = document.getElementById("albums");
         if (alb) { alb.before(fav); alb.after(pl); } else { hist.before(fav, pl); }
 
-        const after = [...document.querySelectorAll(".menuItem")].find(x => (x.getAttribute("onclick") || "").includes("'taste'"));
+        const after = [...document.querySelectorAll(".menuItem")].find(x => (x.getAttribute("onclick") || "").includes("'forYou'"));
         if (after) {
             const mk = (id, target, key) => { const x = document.createElement("button"); x.className = "menuItem"; x.id = id; x.setAttribute("onclick", `goTo('${target}')`); x.dataset.t = key; return x; };
             const f = mk("mfMenuFav", "favorites", "navFav"), p = mk("mfMenuPl", "playlists", "navPl");
             const podcasts = document.createElement("a");
-            podcasts.className = "menuItem"; podcasts.id = "mfMenuPodcasts"; podcasts.href = "/podcasts"; podcasts.dataset.t = "navPodcasts";
-            podcasts.textContent = document.documentElement.lang === "fa" ? "پادکست‌ها" : "Podcasts";
-            after.after(f); f.after(p); p.after(podcasts);
+            podcasts.className = "menuItem"; podcasts.id = "mfMenuPodcasts"; podcasts.href = "/podcasts";
+            podcasts.innerHTML = `<span data-t="navPodcasts">${t("navPodcasts")}</span>`;
+            const updates = document.createElement("a");
+            updates.className = "menuItem"; updates.id = "mfMenuUpdates"; updates.href = "/updates";
+            updates.innerHTML = `<span data-t="navUpdates">${t("navUpdates")}</span><span class="mfUpdatesUnreadDot" id="mfUpdatesMenuDot" hidden aria-label="Unread updates"></span>`;
+            after.after(f); f.after(p); p.after(podcasts); podcasts.after(updates);
         }
     }
     function renderEmail() {
@@ -6871,12 +6985,75 @@ function showTelegramPanel(query, copied) {
         document.querySelectorAll("[data-tph]").forEach(x => { x.placeholder = t(x.dataset.tph); });
     }
     function renderAll() {
-        applyStatic(); renderEmail(); renderLists(); inject();
+        applyStatic(); updateChristmasSlotLabels(); renderEmail(); renderLists(); inject();
         if (document.getElementById("mfOverlay")) renderPicker();
     }
 
     build();
     renderAll();
+
+    async function updateUpdatesUnreadDot() {
+        try {
+            if (window.MFAuth) await MFAuth.init();
+            const session = window.MFAuth ? await MFAuth.getSession() : null;
+            const headers = session?.access_token ? { Authorization: "Bearer " + session.access_token } : {};
+            const endpoint = session?.access_token ? "/updates/unread-count" : "/updates";
+            const response = await fetch(API_BASE + endpoint, { headers, cache: "no-store" });
+            if (!response.ok) return;
+            const data = await response.json();
+            let unread = 0;
+            if (session?.access_token) unread = Number(data.unread) || 0;
+            else {
+                let seen = [];
+                try { seen = JSON.parse(localStorage.getItem("musicFinderUpdateReadsV1") || "[]"); } catch {}
+                unread = (data.updates || []).filter(item => !seen.includes(item.id)).length;
+            }
+            const dot = document.getElementById("mfUpdatesMenuDot");
+            if (dot) dot.hidden = unread === 0;
+        } catch {}
+    }
+    let mfMaintenanceTimer = null;
+    async function checkMusicFinderMaintenance() {
+        try {
+            const response = await fetch(API_BASE + "/updates/maintenance", { cache: "no-store" });
+            if (!response.ok) return;
+            const data = await response.json();
+            const existing = document.getElementById("mfMaintenanceOverlay");
+            if (!data.enabled) {
+                existing?.remove();
+                if (mfMaintenanceTimer) { clearInterval(mfMaintenanceTimer); mfMaintenanceTimer = null; }
+                return;
+            }
+            if (existing) return;
+            const isFa = document.documentElement.lang === "fa";
+            const overlay = document.createElement("div");
+            overlay.id = "mfMaintenanceOverlay";
+            overlay.className = "mfMaintenanceOverlay";
+            overlay.setAttribute("role", "dialog");
+            overlay.setAttribute("aria-modal", "true");
+            const title = isFa ? "MusicFinder در حال آماده‌سازی یک تجربهٔ تازه است" : "MusicFinder is getting ready for something new";
+            const fallback = isFa ? "به‌زودی برمی‌گردیم." : "We'll be back shortly.";
+            const eta = isFa ? "زمان بازگشت تخمینی است و ممکن است تغییر کند." : "The return time is an estimate and may change.";
+            overlay.innerHTML = `<section class="mfMaintenanceCard"><div aria-hidden="true" style="font-size:38px;color:#d7aa70">❄ ✦ ❄</div><h2>${escapeHtml(title)}</h2><p>${escapeHtml((isFa ? data.message_fa : data.message_en) || fallback)}</p><div class="mfMaintenanceTimer" id="mfMaintenanceTimer">${isFa ? "به‌زودی" : "Coming soon"}</div><p>${escapeHtml(eta)}</p></section>`;
+            document.body.appendChild(overlay);
+            if (data.estimated_end_at) {
+                const end = new Date(data.estimated_end_at).getTime();
+                const tick = () => {
+                    const left = Math.max(0, end - Date.now()), total = Math.floor(left / 1000);
+                    const parts = total >= 3600 ? [Math.floor(total / 3600), Math.floor(total % 3600 / 60), total % 60] : [Math.floor(total / 60), total % 60];
+                    const timer = document.getElementById("mfMaintenanceTimer");
+                    if (timer) timer.textContent = parts.map(value => String(value).padStart(2, "0")).join(":");
+                    if (!left && mfMaintenanceTimer) { clearInterval(mfMaintenanceTimer); mfMaintenanceTimer = null; }
+                };
+                tick(); mfMaintenanceTimer = setInterval(tick, 1000);
+            }
+        } catch {}
+    }
+    updateUpdatesUnreadDot();
+    checkMusicFinderMaintenance();
+    window.setInterval(updateUpdatesUnreadDot, 60000);
+    window.setInterval(checkMusicFinderMaintenance, 30000);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) { updateUpdatesUnreadDot(); checkMusicFinderMaintenance(); } });
 
     new MutationObserver(renderAll).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
     ["searchResults", "modalBody"].forEach(id => {

@@ -6,7 +6,7 @@ Last updated: 2026-12-17
 
 - Podcast search metadata comes from Apple's public iTunes Search API: `https://itunes.apple.com/search`.
 - The browser must call MusicFinder's backend only. It must not call Apple directly; this keeps provider behavior, validation, and rate handling in one place.
-- Apple search does not provide a complete episode catalog. Episode listings will be obtained from each podcast's RSS feed in a separate backend route after the podcast search route is working.
+- Apple search does not provide a complete episode catalog. Episode listings are obtained from each podcast's RSS feed through the backend episode route.
 - No Apple API key is required for the public search endpoint. Do not introduce Listen Notes credentials or branding into this integration.
 
 ## Current backend route — podcast shows
@@ -57,22 +57,35 @@ The frontend accepts `count` and maps the Apple-derived fields above. Optional m
 - The response contains `podcast`, `count`, and `episodes`; each episode has `id`, `title`, `description`, `published_at`, `audio_url`, `image`, and `duration_seconds`.
 - Search and episode responses are cached in-process for five minutes. This is intentionally a small performance cache, not persistent storage.
 
+## Episode download route — implemented
+
+`GET /podcasts/{collection_id}/episodes/download?episode_id=<episode-id>`
+
+- The browser sends the Apple collection ID and an episode ID already returned by the RSS route. It never submits an arbitrary audio URL.
+- The backend resolves the cached/validated RSS episode, validates its HTTPS audio URL again, and manually validates every redirect target against the public-address policy.
+- The upstream audio is streamed to the browser as an attachment; it is not buffered in memory. `Content-Disposition` supplies a safe filename and `Content-Type` is restricted to audio or generic binary media.
+- A single `Range` header is validated and forwarded upstream. `206`, `Content-Range`, `Content-Length`, and `Accept-Ranges` are forwarded where supplied so browsers can resume or request byte ranges.
+- The route rejects malformed/multiple ranges (`416`), unsafe redirects, unexpected content types, upstream errors, and timeouts with safe error codes.
+- The attachment response is suitable for the iOS Safari download flow; the user can save the downloaded file to Files. A physical iPhone/Safari download has not yet been independently verified in this work session.
+
 Do not accept arbitrary feed URLs from the browser without server-side validation. Prefer resolving the feed URL from a trusted Apple podcast ID or a backend-side allowlisted lookup.
 
 ## Frontend behavior
 
 - Search submits on Enter or button click; do not send a request on every keystroke.
 - Current page calls `/podcasts/search` with `q` and `limit`, then calls the episode route when a show is selected.
-- Podcast cards show metadata and a button to open the episode list. Episode cards render publisher-provided metadata and native HTML audio controls when a safe audio enclosure is available.
-- The page pauses other episode audio elements when a new one starts.
+- Podcast search uses the same `.searchBox` and `.searchBtn` components as the homepage.
+- Episode cards show publisher metadata, a Play button and a Download link. There is one hidden media element and one custom MusicFinder player dock; native browser audio controls are not rendered, so no duplicate player appears below an episode.
+- The custom player supports play/pause, progress seeking, elapsed/duration display, and downloading the current episode.
 - The page does not persist provider metadata.
-- The Episodes control remains unavailable until RSS episode retrieval is implemented.
+- The Episodes control is available for shows with a validated RSS feed.
 
 ## Error behavior
 
 - `400`: invalid query or invalid limit.
 - `502` / `504`: Apple/RSS upstream failure, invalid response/feed, unsafe feed destination, or timeout.
 - `413`: RSS response exceeded the configured size cap.
+- `416`: invalid or unsupported byte range.
 - Error bodies must not contain secrets or raw upstream diagnostics.
 
 ## Change control

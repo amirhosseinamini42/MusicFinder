@@ -1,6 +1,7 @@
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
+from fastapi.responses import JSONResponse
 from dotenv import load_dotenv
 from urllib.parse import quote
 import os
@@ -18,6 +19,7 @@ from library import router as library_router
 from admin import admin_router, public_router
 from admin_ai.api import agent_router
 from podcasts import router as podcasts_router
+from updates import router as updates_router, maintenance_is_enabled
 
 app = FastAPI(title="MusicFinder API")
 
@@ -40,7 +42,26 @@ app.include_router(admin_router)
 app.include_router(public_router)
 app.include_router(agent_router)
 app.include_router(podcasts_router)
+app.include_router(updates_router)
 app.include_router(library_router)
+
+
+@app.middleware("http")
+async def enforce_maintenance_mode(request: Request, call_next):
+    """Keep public APIs in step with the owner-controlled site maintenance screen."""
+    path = request.url.path
+    allowed = (
+        request.method == "OPTIONS"
+        or path in {"/", "/test", "/config/supabase", "/updates/maintenance", "/openapi.json", "/docs", "/redoc"}
+        or path.startswith("/admin/")
+    )
+    if not allowed and maintenance_is_enabled():
+        return JSONResponse(
+            status_code=503,
+            content={"detail": {"code": "maintenance_mode", "message": "MusicFinder is temporarily unavailable for maintenance."}},
+            headers={"Cache-Control": "no-store, max-age=0", "Retry-After": "60"},
+        )
+    return await call_next(request)
 
 # =========================
 # PUBLIC MUSIC METADATA (iTunes Search API)

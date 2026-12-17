@@ -11,8 +11,9 @@
 - Apple iTunes Search API discovers shows without an API key.
 - Apple Lookup resolves a selected collection ID to its publisher RSS URL.
 - RSS fetches validate HTTPS, DNS public-address resolution, redirect targets, response content type, a 10 MiB response cap, timeout, and safe XML parsing (`defusedxml`).
-- The frontend lists shows, loads publisher RSS episodes, and exposes native audio controls only for validated HTTPS audio enclosures.
-- API routes: `GET /podcasts/search` and `GET /podcasts/{collection_id}/episodes`.
+- The frontend lists shows, loads publisher RSS episodes, and exposes one custom MusicFinder player for validated HTTPS audio enclosures.
+- The follow-up release adds an attachment download endpoint with safe redirects and byte-range forwarding for iOS/browser downloads.
+- API routes: `GET /podcasts/search`, `GET /podcasts/{collection_id}/episodes`, and `GET /podcasts/{collection_id}/episodes/download`.
 
 ## Smart Player
 
@@ -40,3 +41,14 @@
 - Preview deployments are protected by Vercel SSO, so browser verification was completed against the public Production aliases instead.
 
 No known release-blocking issue remains for the tested Podcasts and Smart Player flows. Some Internet Archive items will correctly return no match when their metadata, exact title/creator, duration, or license does not meet the resolver's strict checks.
+
+## Christmas + Updates follow-up — local verification complete, Preview/Production pending
+
+- Working branch: `release/podcasts-smart-player-clean-20261217`, based on the Production release above.
+- Restored the Updates API and page, menu entry, unread indicator, Admin Panel update editor, and owner-only maintenance controls. The existing Supabase tables and migration are already present; migration 005 was not re-run.
+- Replaced the Podcasts native audio controls with one custom player dock, added attachment downloads with `Content-Disposition`, `Accept-Ranges`, and redirect validation, and aligned the search form with the homepage search components.
+- Added the shared Christmas color theme and snowfall to Home, Podcasts, Updates, Admin Panel and sign-in surfaces. Font families are unchanged.
+- Added three disabled-by-default For You slots for `christmas-1.mp3`, `christmas-2.mp3`, and `christmas-3.mp3`; the user will supply the files later.
+- Local checks: 218 Python tests passed; Updates UI contract passed; Christmas/Podcasts UI contract passed; inline JavaScript syntax checks passed for all four pages; Vercel JSON validation passed; `git diff --check` passed.
+- Preview build, browser/mobile smoke tests, iPhone Safari download verification, and the follow-up Production deployments are still pending. Do not mark this follow-up release complete until those gates are passed.
+- After release completion, remind the user to discuss their separate Christmas Day surprise idea.

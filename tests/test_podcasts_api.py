@@ -189,6 +189,7 @@ def test_download_route_streams_attachment_and_forwards_byte_range(client, monke
 
     async def fake_episodes(collection_id, limit):
         assert collection_id == 123
+        assert limit == 50
         return {"episodes": [{"id": "episode-1", "title": "A Winter Story", "audio_url": "https://cdn.example/episode.mp3"}]}
 
     class FakeResponse:
@@ -280,3 +281,43 @@ def test_download_route_rejects_private_redirect_target(client, monkeypatch):
     response = client.get("/podcasts/123/episodes/download?episode_id=episode-1")
     assert response.status_code == 502
     assert response.json()["detail"]["code"] == "unsafe_feed_url"
+
+
+def test_download_route_reuses_exact_cached_episode(client, monkeypatch):
+    podcasts._store_cache("episodes:123:50", {
+        "episodes": [{"id": "episode-1", "title": "Cached episode", "audio_url": "https://cdn.example/episode.mp3"}]
+    })
+
+    async def should_not_refetch(collection_id, limit):
+        raise AssertionError("the exact episode returned to the browser should be reused from the warm cache")
+
+    class FakeResponse:
+        status_code = 200
+        headers = {"content-type": "audio/mpeg", "content-length": "4"}
+
+        async def aiter_bytes(self):
+            yield b"test"
+
+        async def aclose(self):
+            return None
+
+    class FakeClient:
+        def __init__(self, **kwargs):
+            pass
+
+        def build_request(self, method, url, headers):
+            return {"url": url}
+
+        async def send(self, request, stream=True):
+            return FakeResponse()
+
+        async def aclose(self):
+            return None
+
+    monkeypatch.setattr(podcasts, "podcast_episodes", should_not_refetch)
+    monkeypatch.setattr(podcasts.httpx, "AsyncClient", FakeClient)
+    public_dns(monkeypatch)
+    response = client.get("/podcasts/123/episodes/download?episode_id=episode-1&limit=50")
+    assert response.status_code == 200
+    assert response.content == b"test"
+    assert "Cached episode.mp3" in response.headers["content-disposition"]

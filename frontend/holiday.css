@@ -43,6 +43,10 @@ html, body {
 
 body {
     background-color: var(--bg) !important;
+    background-image:
+        radial-gradient(70% 55% at 14% -8%, rgba(29,91,67,.28), transparent 72%),
+        radial-gradient(45% 40% at 85% 20%, rgba(158,45,62,.20), transparent 70%),
+        radial-gradient(60% 45% at 92% 108%, rgba(215,170,112,.14), transparent 72%) !important;
     color: var(--text);
 }
 .backgroundOverlay {
@@ -126,14 +130,14 @@ html::after {
     background:linear-gradient(110deg,rgba(29,91,67,.62),rgba(158,45,62,.24)) !important;
 }
 #mfMenuPodcasts {
-    min-height: 58px;
-    padding: 18px 19px !important;
-    margin-block: 12px 15px;
+    min-height: 68px;
+    padding: 21px 20px !important;
+    margin-block: 14px 17px;
     border: 1px solid rgba(215,170,112,.38) !important;
     border-radius: 18px !important;
     background: linear-gradient(115deg, rgba(29,91,67,.52), rgba(158,45,62,.28)) !important;
     box-shadow: inset 0 1px 0 rgba(255,242,226,.10), 0 10px 28px rgba(0,0,0,.18);
-    font-size: 16px !important;
+    font-size: 17px !important;
     font-weight: 800 !important;
 }
 #mfMenuPodcasts:hover {
@@ -151,6 +155,9 @@ html::after {
     display: flex;
     padding: 7px;
     gap: 7px;
+    min-height: 67px;
+    align-items: center;
+    border-radius: 22px !important;
     background: rgba(255,242,226,.075) !important;
     border-color: rgba(224,193,151,.22) !important;
     box-shadow: 0 20px 80px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,242,226,.05) !important;
@@ -166,7 +173,7 @@ html::after {
     font-size: 16px;
 }
 .searchBox input::placeholder { color: rgba(255,242,226,.43) !important; }
-.searchBtn { border:0; border-radius:16px; padding:0 24px; font-weight:750; transition:.2s; }
+.searchBtn { min-height:50px; border:0; border-radius:16px; padding:0 24px; font-weight:750; transition:.2s; }
 .searchBtn,
 .smallBtn.primary,
 .featureArtist button,
@@ -238,6 +245,14 @@ input:not([type="range"]):focus, textarea:focus, select:focus {
 }
 .mf-admin .bar {
     background: rgba(25,15,10,.82) !important;
+}
+.mf-admin #app > .center {
+    padding: clamp(24px, 4vw, 38px) !important;
+    border: 1px solid rgba(215,170,112,.24) !important;
+    border-radius: 24px !important;
+    background: linear-gradient(145deg, rgba(29,91,67,.18), rgba(255,242,226,.05), rgba(158,45,62,.13)) !important;
+    box-shadow: 0 24px 80px rgba(0,0,0,.34), inset 0 1px 0 rgba(255,242,226,.07) !important;
+    backdrop-filter: blur(24px);
 }
 .mf-admin .glass {
     background: linear-gradient(135deg, rgba(29,91,67,.16), rgba(255,242,226,.045), rgba(158,45,62,.10)) !important;

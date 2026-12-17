@@ -329,20 +329,40 @@ def _download_filename(title: str, content_type: str, source_url: str) -> str:
     return base + extension.lower()
 
 
+def _find_cached_episode(collection_id: int, episode_id: str) -> dict[str, Any] | None:
+    """Prefer the exact episode object previously returned to the browser on this warm instance."""
+    prefix = f"episodes:{collection_id}:"
+    for key in list(_cache):
+        if not key.startswith(prefix):
+            continue
+        catalog = _cached(key)
+        if not isinstance(catalog, dict):
+            continue
+        for item in catalog.get("episodes", []):
+            if isinstance(item, dict) and str(item.get("id")) == episode_id:
+                return item
+    return None
+
+
 @router.get("/{collection_id}/episodes/download")
 async def download_podcast_episode(
     collection_id: int,
     episode_id: str = Query(..., min_length=1, max_length=500),
+    limit: int = Query(50, ge=1, le=100),
     range_header: str | None = Header(default=None, alias="Range"),
 ):
     """Stream a publisher-hosted episode as an attachment, preserving byte ranges for iOS Safari."""
     if collection_id <= 0:
         raise HTTPException(status_code=400, detail={"code": "invalid_podcast_id"})
     requested_range = _validate_download_range(range_header)
-    catalog = await podcast_episodes(collection_id, 100)
-    episode = next((item for item in catalog.get("episodes", []) if item.get("id") == episode_id), None)
-    if not episode or not episode.get("audio_url"):
+    episode = _find_cached_episode(collection_id, episode_id)
+    if episode is None:
+        catalog = await podcast_episodes(collection_id, limit)
+        episode = next((item for item in catalog.get("episodes", []) if item.get("id") == episode_id), None)
+    if episode is None:
         raise HTTPException(status_code=404, detail={"code": "podcast_episode_audio_not_found"})
+    if not episode.get("audio_url"):
+        raise HTTPException(status_code=404, detail={"code": "podcast_episode_audio_unavailable"})
 
     current_url = _safe_public_https_url(episode["audio_url"])
     client = httpx.AsyncClient(timeout=REQUEST_TIMEOUT, follow_redirects=False)

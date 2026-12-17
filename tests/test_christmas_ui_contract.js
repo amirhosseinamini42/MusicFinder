@@ -14,6 +14,7 @@ assert.match(podcasts, /class="searchBox podcastSearch"/);
 assert.match(podcasts, /class="searchBtn"/);
 assert.match(podcasts, /id="playerSeek"/);
 assert.match(podcasts, /id="playerToggle"/);
+assert.match(podcasts, /id="playerDownload" href="#" hidden/);
 assert.match(podcasts, /episodes\/download\?episode_id=/);
 assert.match(podcasts, /<audio id="podcastAudio" preload="none" playsinline><\/audio>/);
 assert.doesNotMatch(podcasts, /<audio\b[^>]*\bcontrols\b/i, "Podcasts must not render a second native audio player");
@@ -43,6 +44,7 @@ assert.match(holiday, /html::before/);
 assert.match(holiday, /mfChristmasSnow/);
 assert.match(holiday, /scrollbar-color/);
 assert.match(holiday, /#mfMenuPodcasts/);
+assert.match(holiday, /width:\s*auto;\s*max-width:\s*900px/);
 assert.match(holiday, /\.mf-auth-dialog/);
 assert.doesNotMatch(holiday, /font-family\s*:/i, "The shared theme must not change any font family");
 

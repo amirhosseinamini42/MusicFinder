@@ -48,9 +48,9 @@ html[dir=rtl] .searchBox input{text-align:right}html[dir=rtl] .card{text-align:r
   <footer class="powered"><span data-copy="powered">Podcast discovery powered by Apple. Episodes provided by publishers' RSS feeds.</span></footer>
 </main>
 <section class="podcastPlayer" id="podcastPlayer" aria-label="MusicFinder podcast player" hidden>
-  <img class="podcastPlayerCover" id="playerCover" alt="" src="">
+  <img class="podcastPlayerCover" id="playerCover" alt="" src="/favicon.svg">
   <div class="podcastPlayerInfo"><div class="podcastPlayerTitle" id="playerTitle">—</div><div class="podcastPlayerArtist" id="playerArtist">MusicFinder</div></div>
-  <div class="podcastPlayerControls"><button class="primary" id="playerToggle" type="button" aria-label="Play">▶</button><a id="playerDownload" href="#" data-copy="download">Download</a></div>
+  <div class="podcastPlayerControls"><button class="primary" id="playerToggle" type="button" aria-label="Play">▶</button><a id="playerDownload" href="#" hidden data-copy="download">Download</a></div>
   <div class="podcastPlayerSeek"><span class="podcastPlayerTime" id="playerCurrent">0:00</span><input id="playerSeek" type="range" min="0" max="1000" value="0" step="1" aria-label="Seek"><span class="podcastPlayerTime" id="playerDuration">0:00</span></div>
 </section>
 <audio id="podcastAudio" preload="none" playsinline></audio>

@@ -279,7 +279,8 @@ input:not([type="range"]):focus, textarea:focus, select:focus {
     grid-template-columns: 52px minmax(0,1fr) auto;
     align-items: center;
     gap: 13px;
-    width: min(900px, calc(100% - 28px));
+    width: auto;
+    max-width: 900px;
     margin-inline: auto;
     padding: 12px 14px;
     border: 1px solid rgba(215,170,112,.34);

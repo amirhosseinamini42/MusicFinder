@@ -32,8 +32,8 @@ This document tracks the Podcasts implementation in the isolated release worktre
 - Live Apple search was successful from the local API: `/podcasts/search?q=technology&limit=5` returned five normalized shows.
 - Live Production RSS retrieval succeeded after the feed cap was increased to 10 MiB. The local DNS resolver still maps some public feed domains to non-public `198.18.0.x` addresses; the SSRF guard correctly blocks those locally and must not be weakened.
 - Live Production Smart Player checks succeeded for Audius (`206 audio/mpeg`), Internet Archive CC BY 4.0 (`206 audio/mpeg`), and Spotify exact match + embed controls.
-- Full Python suite for the Christmas follow-up: 218 passed. Updates and Christmas UI contract tests, inline JavaScript syntax checks for all four pages, Vercel JSON validation, and `git diff --check` all passed.
-- Previous Podcasts + Smart Player Production deployment remains the base release. The Christmas/Updates follow-up is not yet deployed; see `docs/christmas-theme-release-plan.md` for release gates.
+- Full Python suite for the Christmas follow-up: 219 passed. Updates and Christmas UI contract tests, inline JavaScript syntax checks for all four pages, Vercel JSON validation, and `git diff --check` all passed.
+- Christmas/Updates follow-up is deployed to Production. Final deployment IDs and live browser/API verification are recorded in `docs/christmas-production-verification.md`.
 
 ## Existing assistant-owned frontend work
 
@@ -60,7 +60,7 @@ This document tracks the Podcasts implementation in the isolated release worktre
 
 ## Release status
 
-The previous Podcasts + Smart Player version is deployed to Production. The current Christmas/Updates follow-up is locally tested but has not yet been deployed. Continue only from `release/podcasts-smart-player-clean-20261217`; do not switch to the dirty root workspace branch for deployment.
+Podcasts, Smart Player, Updates and the Christmas theme are deployed to Production. Continue only from `release/podcasts-smart-player-clean-20261217`; do not switch to the dirty root workspace branch for deployment.
 
 ## Change-control reminders
 

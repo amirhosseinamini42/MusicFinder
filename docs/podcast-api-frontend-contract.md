@@ -67,7 +67,7 @@ The frontend accepts `count` and maps the Apple-derived fields above. Optional m
 - The upstream audio is streamed to the browser as an attachment; it is not buffered in memory. `Content-Disposition` supplies a safe filename and `Content-Type` is restricted to audio or generic binary media.
 - A single `Range` header is validated and forwarded upstream. `206`, `Content-Range`, `Content-Length`, and `Accept-Ranges` are forwarded where supplied so browsers can resume or request byte ranges.
 - The route rejects malformed/multiple ranges (`416`), unsafe redirects, unexpected content types, upstream errors, and timeouts with safe error codes.
-- The attachment response is suitable for the iOS Safari download flow; the user can save the downloaded file to Files. A physical iPhone/Safari download has not yet been independently verified in this work session.
+- The attachment response is designed for the iOS Safari download flow. A bounded request using an iPhone Safari User-Agent returned `206`, `audio/mpeg`, and `Content-Disposition: attachment`; the full Save-to-Files flow on a physical iPhone has not yet been independently verified.
 
 Do not accept arbitrary feed URLs from the browser without server-side validation. Prefer resolving the feed URL from a trusted Apple podcast ID or a backend-side allowlisted lookup.
 

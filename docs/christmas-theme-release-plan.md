@@ -18,7 +18,7 @@ Updated: 2026-12-17
 - Restored the Updates menu link, unread dot, public read state, bilingual feed, and owner maintenance controls.
 - Restored Updates management in Admin Panel, including bilingual titles, summaries and details, draft/publish/schedule/archive actions.
 - Restored the owner-only maintenance screen and API-level public maintenance gate. The maintenance flag is cached briefly to avoid a Supabase request on every API call.
-- Existing published update entries are still in Supabase. Their public wording will be simplified before final release so visitors see product-level explanations rather than implementation details.
+- Existing published update entries were rewritten in plain, user-facing language, and three new posts were added for Podcasts, the winter theme, and Smart Player improvements.
 
 ## Podcasts
 
@@ -26,7 +26,7 @@ Updated: 2026-12-17
 - Episode cards now have one Play action and one Download action; there are no native `<audio controls>` bars under each episode.
 - A single custom MusicFinder player dock handles play/pause, seeking, elapsed time, duration, and download of the current episode.
 - `GET /podcasts/{collection_id}/episodes/download?episode_id=...` streams the selected publisher enclosure as an attachment. It validates the episode ID, HTTPS/public destination, every redirect, MIME type and single byte range. It forwards range metadata and does not buffer the full audio file in memory.
-- The iOS Safari path is designed around an attachment response with a filename and byte-range support. A physical iPhone/Safari download still needs a device-level confirmation; do not claim that exact-device test has passed until it is performed.
+- The iOS Safari path uses an attachment response with a filename and byte-range support. A bounded request using an iPhone Safari User-Agent returned HTTP 206 and the expected attachment headers. A physical iPhone/Safari Save-to-Files flow still needs device-level confirmation.
 - The Podcast menu entry is larger, highlighted, and positioned immediately after For You.
 
 ## Christmas theme
@@ -44,7 +44,7 @@ Updated: 2026-12-17
 
 ## Local verification so far
 
-- Python test suite: **218 passed**.
+- Python test suite: **219 passed**.
 - `tests/test_updates_ui_contract.js`: passed.
 - `tests/test_christmas_ui_contract.js`: passed.
 - Inline JavaScript syntax checks passed for homepage, Podcasts, Updates and Admin Panel.
@@ -55,18 +55,15 @@ Updated: 2026-12-17
 
 - API Preview deployment `dpl_J24vuYh8qQDjcf3sWpFkPeuAVGt7` reached `READY`; branch alias: `musicfinder-api-git-release-podcasts-smart-b56aba-music-finder.vercel.app`.
 - Web Preview deployment `dpl_941FjzGAaQXuCSGxiaHjrVs3nHo9` reached `READY`; branch alias: `musicfinder-web-git-release-podcasts-smart-758078-music-finder.vercel.app`.
-- The Preview browser check confirmed all four web paths redirect to the project's Vercel SSO gate. No attempt was made to bypass authentication. Runtime browser verification must therefore be completed against the public Production domain after the explicitly requested Production rollout.
+- The Preview browser check confirmed all four web paths redirect to the project's Vercel SSO gate. No attempt was made to bypass authentication. Runtime browser verification was completed against the public Production domain after rollout.
 - Frontend Preview API routing uses the dedicated alias `musicfinder-api-preview-20261217.vercel.app`, assigned specifically to API Preview deployment `dpl_4sj5DPsPbjyceGfkhx6aWwfiGUKF`. The branch alias is also attached to the Production deployment, so the frontend must not use that shared branch alias for Preview requests.
 
-## Remaining release gates
+## Final release status
 
-1. Build API and Web Preview from this branch and confirm both deployments reach `READY`.
-2. Verify public Updates, unread count and owner-only admin routes against the existing Supabase tables.
-3. Verify Podcasts search, RSS episodes, one visible custom player, and attachment download headers including `Content-Disposition`, `Accept-Ranges` and `206` behavior.
-4. Verify the shared theme and navigation in a real browser at desktop and mobile viewport sizes. Attempt an actual iPhone Safari download if a real iPhone session is available; otherwise clearly record that it remains unverified.
-5. Verify the three For You cards appear by default and remain disabled until their MP3 files are uploaded.
-6. Only after the Preview checks and regression suite pass, deploy API first and then Web to Production, and run Production smoke tests.
-7. After this release is complete, remind the user to discuss their separate idea for a Christmas Day surprise.
+1. Production API and Web deployments are complete and both reached `READY`; deployment IDs and live checks are in `docs/christmas-production-verification.md`.
+2. The three For You cards are ready but wait for the user to upload the MP3 files.
+3. A physical iPhone/Safari Save-to-Files test remains a device-level follow-up; API attachment headers and a Safari User-Agent range request passed.
+4. After the user supplies the tracks, remind them to discuss their separate Christmas Day surprise idea.
 
 ## User-owned files and future additions
 

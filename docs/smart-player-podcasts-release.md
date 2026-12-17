@@ -42,16 +42,22 @@
 
 No known release-blocking issue remains for the tested Podcasts and Smart Player flows. Some Internet Archive items will correctly return no match when their metadata, exact title/creator, duration, or license does not meet the resolver's strict checks.
 
-## Christmas + Updates follow-up — local verification complete, Preview/Production pending
+## Christmas + Updates follow-up — Production deployment and verification complete
 
-- Working branch: `release/podcasts-smart-player-clean-20261217`, based on the Production release above.
+- Working branch: `release/podcasts-smart-player-clean-20261217`.
+- Final Web commit: `6dffd5b068ff63afcb236a7d08d37a6ac21c8fa7`.
+- API Production deployment: `dpl_GGF39AEbwwjhjSUt8Xyie11ukyDD` (`READY`).
+- Web Production deployment: `dpl_4Pp1baXZbN7B5AwC1RiFQqBKkq6x` (`READY`).
 - Restored the Updates API and page, menu entry, unread indicator, Admin Panel update editor, and owner-only maintenance controls. The existing Supabase tables and migration are already present; migration 005 was not re-run.
 - Replaced the Podcasts native audio controls with one custom player dock, added attachment downloads with `Content-Disposition`, `Accept-Ranges`, and redirect validation, and aligned the search form with the homepage search components.
 - Added the shared Christmas color theme and snowfall to Home, Podcasts, Updates, Admin Panel and sign-in surfaces. Font families are unchanged.
 - Added three disabled-by-default For You slots for `christmas-1.mp3`, `christmas-2.mp3`, and `christmas-3.mp3`; the user will supply the files later.
 - Local checks: 219 Python tests passed; Updates UI contract passed; Christmas/Podcasts UI contract passed; inline JavaScript syntax checks passed for all four pages; Vercel JSON validation passed; `git diff --check` passed.
-- Preview build, browser/mobile smoke tests, iPhone Safari download verification, and the follow-up Production deployments are still pending. Do not mark this follow-up release complete until those gates are passed.
-- API Preview `dpl_J24vuYh8qQDjcf3sWpFkPeuAVGt7` and Web Preview `dpl_941FjzGAaQXuCSGxiaHjrVs3nHo9` both reached `READY`; Browser Use confirmed the Preview site is protected by Vercel SSO, so no attempt was made to bypass it. Public browser smoke tests will be run after the requested Production rollout.
-- A later live Production test confirmed the Updates feed returns five published, user-friendly entries and the Podcasts UI renders 50 episode cards with one custom player. The first attachment request exposed a 404 caused by the download route using a different RSS limit than the UI. The route now reuses the exact cached episode and matches the frontend's `limit=50`; a new API deployment and a successful `206` attachment response are required before this follow-up can be marked complete.
-- API Production was redeployed from commit `1512b3f997593b0ebde7fb2c9d5c750b3875ead8` as `dpl_GGF39AEbwwjhjSUt8Xyie11ukyDD` (`READY`). The corrected download endpoint then returned HTTP `206`, `audio/mpeg`, `Content-Disposition: attachment`, `Accept-Ranges: bytes`, and exactly 1,024 bytes for the bounded range test.
+- Production browser checks: five Updates cards, 20 Podcast search results, 50 episodes, one custom player, zero native audio controls, actual playback to 12.29 seconds, matching Home/Podcasts search dimensions, three disabled Christmas slots, and the Admin sign-in card all verified.
+- Mobile emulation: 390×844, no horizontal overflow; player dock 362px wide with 14px side gutters.
+- API and Web Preview builds reached `READY`; Browser Use confirmed the Preview site is protected by Vercel SSO, so no attempt was made to bypass it. Public browser smoke tests were completed against Production after rollout.
+- The first attachment request exposed a 404 caused by the download route using a different RSS limit than the UI. The route now reuses the exact cached episode and matches the frontend's `limit=50`.
+- The corrected download endpoint returned HTTP `206`, `audio/mpeg`, `Content-Disposition: attachment`, `Accept-Ranges: bytes`, and exactly 1,024 bytes for a bounded range request. The same test passed with an iPhone Safari User-Agent.
+- The Preview environment is protected by Vercel SSO. A dedicated API Preview alias is configured for the branch; no attempt was made to bypass authentication.
+- A physical iPhone/Safari Save-to-Files flow and authenticated Admin operations were not tested. The user still needs to upload the three Christmas MP3 files.
 - After release completion, remind the user to discuss their separate Christmas Day surprise idea.

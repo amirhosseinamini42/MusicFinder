@@ -51,7 +51,7 @@ The frontend accepts `count` and maps the Apple-derived fields above. Optional m
 - The browser supplies only Apple's numeric collection ID; it cannot supply an arbitrary feed URL.
 - Backend resolves the collection ID through Apple's Lookup API and obtains `feedUrl` from that response.
 - Feed URLs and every redirect target must use HTTPS and resolve only to globally routable addresses. Redirects are manual and limited to three hops.
-- Feed requests use bounded timeouts, an 8-request upstream concurrency limit, a 2 MiB response cap, content-type checks, and a 100-episode parser cap.
+- Feed requests use bounded timeouts, an 8-request upstream concurrency limit, a 10 MiB response cap, content-type checks, and a 100-episode parser cap. The larger bounded cap accommodates established publishers with large historical RSS catalogs.
 - RSS is parsed with `defusedxml`; DTD/entity expansion is rejected.
 - Audio enclosure URLs are returned only when they use HTTPS and resolve to public addresses. The frontend checks HTTPS again before rendering a player.
 - The response contains `podcast`, `count`, and `episodes`; each episode has `id`, `title`, `description`, `published_at`, `audio_url`, `image`, and `duration_seconds`.

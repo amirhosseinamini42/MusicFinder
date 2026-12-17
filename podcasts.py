@@ -24,8 +24,8 @@ router = APIRouter(prefix="/podcasts", tags=["Podcasts"])
 
 APPLE_SEARCH_URL = "https://itunes.apple.com/search"
 APPLE_LOOKUP_URL = "https://itunes.apple.com/lookup"
-REQUEST_TIMEOUT = httpx.Timeout(12.0, connect=5.0)
-MAX_FEED_BYTES = 2 * 1024 * 1024
+REQUEST_TIMEOUT = httpx.Timeout(20.0, connect=5.0)
+MAX_FEED_BYTES = 10 * 1024 * 1024
 MAX_REDIRECTS = 3
 MAX_EPISODES = 100
 CACHE_TTL_SECONDS = 300

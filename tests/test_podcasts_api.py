@@ -1,4 +1,6 @@
+import asyncio
 import pytest
+from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
 import main
@@ -13,6 +15,7 @@ def client():
 
 
 def public_dns(monkeypatch):
+    podcasts._dns_cache.clear()
     monkeypatch.setattr(
         podcasts.socket,
         "getaddrinfo",
@@ -114,3 +117,67 @@ def test_episode_route_resolves_feed_from_apple_id_not_browser_url(client, monke
 
 def test_episode_route_rejects_invalid_collection_id(client):
     assert client.get("/podcasts/0/episodes").status_code == 400
+
+
+def test_feed_redirect_to_private_host_is_blocked(monkeypatch):
+    public_dns(monkeypatch)
+
+    class FakeResponse:
+        status_code = 302
+        headers = {"location": "https://localhost/private.xml"}
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return None
+
+    class FakeClient:
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return None
+
+        def stream(self, *args, **kwargs):
+            return FakeResponse()
+
+    monkeypatch.setattr(podcasts.httpx, "AsyncClient", lambda **kwargs: FakeClient())
+    with pytest.raises(HTTPException) as error:
+        asyncio.run(podcasts._fetch_feed("https://feed.example/rss.xml"))
+    assert error.value.status_code == 502
+
+
+def test_feed_content_length_cap_is_enforced(monkeypatch):
+    public_dns(monkeypatch)
+
+    class FakeResponse:
+        status_code = 200
+        headers = {
+            "content-type": "application/rss+xml",
+            "content-length": str(podcasts.MAX_FEED_BYTES + 1),
+        }
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return None
+
+        def raise_for_status(self):
+            return None
+
+    class FakeClient:
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return None
+
+        def stream(self, *args, **kwargs):
+            return FakeResponse()
+
+    monkeypatch.setattr(podcasts.httpx, "AsyncClient", lambda **kwargs: FakeClient())
+    with pytest.raises(HTTPException) as error:
+        asyncio.run(podcasts._fetch_feed("https://feed.example/rss.xml"))
+    assert error.value.status_code == 413

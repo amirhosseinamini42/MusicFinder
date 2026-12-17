@@ -10,7 +10,7 @@
 
 - Apple iTunes Search API discovers shows without an API key.
 - Apple Lookup resolves a selected collection ID to its publisher RSS URL.
-- RSS fetches validate HTTPS, DNS public-address resolution, redirect targets, response content type, response size, timeout, and safe XML parsing (`defusedxml`).
+- RSS fetches validate HTTPS, DNS public-address resolution, redirect targets, response content type, a 10 MiB response cap, timeout, and safe XML parsing (`defusedxml`).
 - The frontend lists shows, loads publisher RSS episodes, and exposes native audio controls only for validated HTTPS audio enclosures.
 - API routes: `GET /podcasts/search` and `GET /podcasts/{collection_id}/episodes`.
 

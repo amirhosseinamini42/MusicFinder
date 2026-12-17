@@ -116,7 +116,8 @@ html[dir="rtl"] .backArrow{transform:scaleX(-1)}
 (function(){
 "use strict";
 const host=location.hostname;
-const API_BASE=(host==="localhost"||host==="127.0.0.1")?"http://127.0.0.1:8000":host.startsWith("musicfinder-web-git-")?"https://musicfinder-api"+host.slice("musicfinder-web".length):(host.startsWith("musicfinder-")&&host.endsWith("-music-finder.vercel.app"))?"https://musicfinder-e9861cwaw-music-finder.vercel.app":"https://musicfinder-api.vercel.app";
+const isPreview=host.startsWith("musicfinder-web-git-")||(host.startsWith("musicfinder-")&&host.endsWith("-music-finder.vercel.app"));
+const API_BASE=(host==="localhost"||host==="127.0.0.1")?"http://127.0.0.1:8000":isPreview?"https://musicfinder-api-git-release-podcasts-smart-b56aba-music-finder.vercel.app":"https://musicfinder-api.vercel.app";
 const $=id=>document.getElementById(id),READ_KEY="musicFinderUpdateReadsV1",LANG_KEY="musicFinderLang";
 const COPY={
 en:{back:"Back to MusicFinder",manage:"Manage updates",kicker:"THE MUSICFINDER LOG",title:"A little more in tune.",subtitle:"New things, thoughtful improvements and fixes. Here's what's changed in MusicFinder.",feed:"Latest changes",loading:"Loading the latest updates…",count:n=>n+" published "+(n===1?"update":"updates"),empty:"Nothing new just yet. When MusicFinder changes, you'll find it here.",error:"Couldn't load the updates. Check your connection and try again.",retry:"Try again",feature:"New feature",improvement:"Improvement",fix:"Fix",announcement:"Announcement",maintenance:"Maintenance",new:"NEW",pinned:"PINNED",version:"Version",details:"Read the details",close:"Close details",footer:"A better way to find your next song.",maintTitle:"MusicFinder is tuning things up",maintFallback:"We'll be back shortly.",maintEta:"Estimated return time",maintSoon:"Coming back soon"},

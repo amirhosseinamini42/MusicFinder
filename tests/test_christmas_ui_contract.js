@@ -8,6 +8,7 @@ const admin = fs.readFileSync("frontend/admin.html", "utf8");
 const holiday = fs.readFileSync("frontend/holiday.css", "utf8");
 const slots = fs.readFileSync("frontend/assets/christmas/README-fa.md", "utf8");
 const api = fs.readFileSync("podcasts.py", "utf8");
+const previewApi = "https://musicfinder-api-git-release-podcasts-smart-b56aba-music-finder.vercel.app";
 
 assert.match(podcasts, /class="searchBox podcastSearch"/);
 assert.match(podcasts, /class="searchBtn"/);
@@ -31,6 +32,9 @@ assert.match(home, /data-christmas-track/);
 assert.match(home, /window\.playChristmasTrack/);
 assert.match(home, /updates\.href = "\/updates"/);
 assert.match(home, /mfMenuPodcasts/);
+for (const page of [home, podcasts, updates, admin]) {
+    assert.ok(page.includes(previewApi), "Every Preview page must call this branch's API Preview, not Production or an old deployment");
+}
 
 for (const page of [home, podcasts, updates, admin]) {
     assert.match(page, /\/holiday\.css/, "Every main site surface must load the shared holiday theme");

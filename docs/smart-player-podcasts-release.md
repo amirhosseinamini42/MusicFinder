@@ -51,4 +51,5 @@ No known release-blocking issue remains for the tested Podcasts and Smart Player
 - Added three disabled-by-default For You slots for `christmas-1.mp3`, `christmas-2.mp3`, and `christmas-3.mp3`; the user will supply the files later.
 - Local checks: 218 Python tests passed; Updates UI contract passed; Christmas/Podcasts UI contract passed; inline JavaScript syntax checks passed for all four pages; Vercel JSON validation passed; `git diff --check` passed.
 - Preview build, browser/mobile smoke tests, iPhone Safari download verification, and the follow-up Production deployments are still pending. Do not mark this follow-up release complete until those gates are passed.
+- API Preview `dpl_J24vuYh8qQDjcf3sWpFkPeuAVGt7` and Web Preview `dpl_941FjzGAaQXuCSGxiaHjrVs3nHo9` both reached `READY`; Browser Use confirmed the Preview site is protected by Vercel SSO, so no attempt was made to bypass it. Public browser smoke tests will be run after the requested Production rollout.
 - After release completion, remind the user to discuss their separate Christmas Day surprise idea.

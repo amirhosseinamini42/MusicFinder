@@ -51,6 +51,13 @@ Updated: 2026-12-17
 - `frontend/vercel.json` parses as valid JSON.
 - `git diff --check` passes; only line-ending conversion warnings remain.
 
+## Preview deployment
+
+- API Preview deployment `dpl_J24vuYh8qQDjcf3sWpFkPeuAVGt7` reached `READY`; branch alias: `musicfinder-api-git-release-podcasts-smart-b56aba-music-finder.vercel.app`.
+- Web Preview deployment `dpl_941FjzGAaQXuCSGxiaHjrVs3nHo9` reached `READY`; branch alias: `musicfinder-web-git-release-podcasts-smart-758078-music-finder.vercel.app`.
+- The Preview browser check confirmed all four web paths redirect to the project's Vercel SSO gate. No attempt was made to bypass authentication. Runtime browser verification must therefore be completed against the public Production domain after the explicitly requested Production rollout.
+- Frontend Preview API routing uses the API branch alias above. Vercel generated aliases are project-specific, so the web alias cannot be transformed into the API alias by replacing the hostname prefix; this mapping is covered by the UI contract test.
+
 ## Remaining release gates
 
 1. Build API and Web Preview from this branch and confirm both deployments reach `READY`.

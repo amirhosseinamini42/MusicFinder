@@ -41,6 +41,15 @@ The implementation uses a restrained pine / velvet-red / champagne-gold palette,
 
 Composio's Instagram hashtag-search tool was discovered, but execution was blocked because the Instant wallet had no credits. No Instagram posts were accessed and no Composio credits were spent.
 
-## Release status
+## Production release
 
-Changes are local to the clean release worktree. No commit, push, preview deployment, or production deployment was made. Deploy only after explicit authorization.
+- Commit: `3f2e2428df21dfeb3e34abebaf173e003ec4e766` (`feat: refine Christmas For You and admin uploads`).
+- API Production deployment: `dpl_DxbviUsZU6B2DyjSZUyqAefushEB` — READY.
+- Web Production deployment: `dpl_EkwgTaFw5YXTWa9cEytm38bCh6ou` — READY.
+- Production aliases were assigned to `musicfinder-api.vercel.app` and `musicfinder-web.vercel.app`.
+- Public smoke checks returned HTTP 200 for Home, Podcasts, Updates, Admin, holiday.css, holiday.js, and `/tracks/christmas`.
+- Unauthenticated `GET /admin/christmas-slots` correctly returned HTTP 401.
+- The public Christmas tracks endpoint currently returns an empty list until the owner uploads the three MP3 files.
+- Vercel runtime error scan for the first hour after release found no runtime errors in either project.
+
+The code is live in Production. The physical Admin upload flow still needs a signed-in owner session and the three real audio files for end-to-end playback verification.

@@ -135,6 +135,7 @@ html.barba-leaving #pageShell { opacity:0; transform:translateY(8px); }
 @media(prefers-reduced-motion:reduce) { #pageShell{animation:none!important;transition:none!important} .btn,.tabs button,.stat.statBtn{transition:none!important} }
 </style>
 <link rel="stylesheet" href="/holiday.css">
+<script src="/holiday.js" defer></script>
 </head>
 <body class="mf-admin" data-barba="wrapper">
 <div id="pageShell" data-barba="container" data-barba-namespace="admin">
@@ -184,7 +185,8 @@ const ERR = {
     storage_invalid_response: "Storage returned an unexpected response. Please retry.",
     auth_unavailable: "The sign-in service is unavailable right now. Please retry.",
     auth_mapping_unavailable: "Your account could not be linked to its MusicFinder data. Please retry.",
-    nothing_to_upload: "There is nothing to upload.", bad_status: "Unknown status filter."
+    nothing_to_upload: "There is nothing to upload.", bad_status: "Unknown status filter.",
+    already_uploaded: "This Christmas slot already has a verified audio file."
 };
 const STATUS_LABEL = { draft: "Draft", review: "Pending Review", published: "Published", unpublished: "Unpublished" };
 const TAB_LABEL = { dashboard: "Dashboard", upload: "Upload", tracks: "Tracks", updates: "Updates", maintenance: "Site maintenance", admins: "Administrators" };
@@ -470,7 +472,7 @@ let pending = null;
 let createRequestId = null;
 
 function viewUpload() {
-    $("#panel").innerHTML = `<form class="glass" id="upForm" autocomplete="off" novalidate>
+    $("#panel").innerHTML = `<div id="christmasUploadHost"></div><form class="glass" id="upForm" autocomplete="off" novalidate>
         <h2>New track</h2><p class="muted">The file goes straight to private storage. It stays a draft until you review and publish it.</p>
         <div class="row"><div><label for="fTitle">Title *</label><input id="fTitle" type="text" maxlength="200" required></div>
         <div><label for="fArtist">Artist *</label><input id="fArtist" type="text" maxlength="200" required></div></div>
@@ -510,6 +512,77 @@ function viewUpload() {
         $("#fDesc").value = m.description || ""; $("#fUn").checked = !!m.is_unreleased; $("#fDl").checked = !!m.download_enabled;
         $("#upGo").textContent = "Retry upload"; $("#upDiscard").classList.remove("hidden");
         note($("#upMsg"), `An unfinished upload of "${m.title || ""}" was kept. Press Retry upload to finish it.`, "");
+    }
+    loadChristmasUploadCard();
+}
+
+async function loadChristmasUploadCard() {
+    const host = $("#christmasUploadHost");
+    if (!host) return;
+    try {
+        const result = await api("/admin/christmas-slots");
+        if (result.complete || !result.slots.some(slot => !slot.ready)) {
+            host.innerHTML = "";
+            return;
+        }
+        const labels = { "christmas-1": "Christmas song 1", "christmas-2": "Christmas song 2", "christmas-3": "Christmas song 3" };
+        host.innerHTML = `<section class="glass mfChristmasAdminCard" aria-label="Temporary Christmas audio upload">
+            <div class="mfChristmasAdminHead"><div><span class="mfChristmasAdminEyebrow">SEASONAL · TEMPORARY</span><h2>Christmas music</h2><p class="muted">Upload the three MP3 files for the For You section. Each slot disappears after its file is verified.</p></div><span class="mfChristmasAdminIcon" aria-hidden="true">🎄</span></div>
+            <div class="mfChristmasAdminSlots">${result.slots.filter(slot => !slot.ready).map(slot => `<div class="mfChristmasAdminSlot" data-christmas-admin-slot="${esc(slot.id)}">
+                <div class="mfChristmasAdminSlotInfo"><strong>${esc(labels[slot.id] || slot.id)}</strong><small>MP3 · max 30 MB</small></div>
+                <input class="hidden" type="file" accept=".mp3,audio/mpeg" data-christmas-file="${esc(slot.id)}">
+                <button class="btn sm" type="button" data-christmas-choose="${esc(slot.id)}">Choose file</button>
+                <button class="btn sm primary" type="button" data-christmas-upload="${esc(slot.id)}" disabled>Upload</button>
+                <span class="mfChristmasAdminStatus" role="status" aria-live="polite" data-christmas-status="${esc(slot.id)}">No file selected</span>
+            </div>`).join("")}</div>
+        </section>`;
+        host.querySelectorAll("[data-christmas-choose]").forEach(button => {
+            button.onclick = () => host.querySelector(`[data-christmas-file="${button.dataset.christmasChoose}"]`)?.click();
+        });
+        host.querySelectorAll("[data-christmas-file]").forEach(input => {
+            input.onchange = () => {
+                const file = input.files && input.files[0];
+                const slot = input.dataset.christmasFile;
+                const status = host.querySelector(`[data-christmas-status="${slot}"]`);
+                const upload = host.querySelector(`[data-christmas-upload="${slot}"]`);
+                const ext = file && (file.name.split(".").pop() || "").toLowerCase();
+                const problem = !file ? "" : !file.size ? "The file is empty." : ext !== "mp3" ? "Choose an MP3 file." : file.size > LIM.audio.max ? "File exceeds 30 MB." : "";
+                status.textContent = file ? (problem || `${file.name} · ${fmtSize(file.size)}`) : "No file selected";
+                status.classList.toggle("bad", !!problem);
+                upload.disabled = !file || !!problem;
+            };
+        });
+        host.querySelectorAll("[data-christmas-upload]").forEach(button => {
+            button.onclick = () => uploadChristmasSlot(button.dataset.christmasUpload, button);
+        });
+    } catch (error) {
+        host.innerHTML = `<div class="msg err">${esc(msgFor(error.code))}</div>`;
+    }
+}
+
+async function uploadChristmasSlot(slot, button) {
+    const host = $("#christmasUploadHost");
+    const input = host && host.querySelector(`[data-christmas-file="${slot}"]`);
+    const status = host && host.querySelector(`[data-christmas-status="${slot}"]`);
+    const file = input && input.files && input.files[0];
+    if (!file || !status) return;
+    button.disabled = true;
+    status.classList.remove("bad");
+    status.textContent = "Preparing secure upload…";
+    try {
+        const signed = await api(`/admin/christmas-slots/${encodeURIComponent(slot)}/upload-url`, { method: "POST", body: decl(file) });
+        await putFile(signed.url, file, signed.content_type, fraction => {
+            status.textContent = `Uploading · ${Math.round(fraction * 100)}%`;
+        });
+        status.textContent = "Verifying audio…";
+        const verified = await api("/admin/christmas-slots");
+        const item = verified.slots.find(entry => entry.id === slot);
+        if (!item || !item.ready) throw new Error("christmas_verification_failed");
+        await loadChristmasUploadCard();
+    } catch (error) {
+        status.textContent = error.message === "christmas_verification_failed" ? "The file could not be verified. Choose another MP3." : error.code ? msgFor(error.code) : uploadFailMessage(error) || "Upload failed. Please retry.";
+        status.classList.add("bad");
+        button.disabled = false;
     }
 }
 

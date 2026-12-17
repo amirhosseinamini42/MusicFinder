@@ -253,6 +253,62 @@ def test_admin_can_edit_and_delete_tracks_made_by_someone_else(api, be):
     assert api("DELETE", f"/admin/tracks/{tid}", T_ADMIN2).status_code == 200
 
 
+def test_temporary_christmas_upload_slots_require_admin_and_verify_mp3(api, be):
+    assert api("GET", "/admin/christmas-slots").status_code == 401
+    initial = api("GET", "/admin/christmas-slots", T_ADMIN)
+    assert initial.status_code == 200
+    assert initial.json()["complete"] is False
+    assert [slot["id"] for slot in initial.json()["slots"]] == ["christmas-1", "christmas-2", "christmas-3"]
+
+    signed = api("POST", "/admin/christmas-slots/christmas-1/upload-url", T_ADMIN,
+                 json={"filename": "winter-song.mp3", "size": AUDIO_TOTAL, "content_type": "audio/mpeg"})
+    assert signed.status_code == 200
+    assert signed.json()["content_type"] == "audio/mpeg"
+    key = "christmas/christmas-1.mp3"
+    be.store[(adm.AUDIO_BUCKET, key)] = (MP3_HEAD, AUDIO_TOTAL)
+
+    status = api("GET", "/admin/christmas-slots", T_OWNER)
+    assert status.status_code == 200
+    assert status.json()["slots"][0]["ready"] is True
+    assert status.json()["slots"][0]["size"] == AUDIO_TOTAL
+    assert status.json()["complete"] is False
+
+    duplicate = api("POST", "/admin/christmas-slots/christmas-1/upload-url", T_ADMIN,
+                    json={"filename": "another.mp3", "size": AUDIO_TOTAL, "content_type": "audio/mpeg"})
+    assert duplicate.status_code == 409
+    assert code(duplicate) == "already_uploaded"
+
+    public = api("GET", "/tracks/christmas")
+    assert public.status_code == 200
+    assert public.json()["tracks"] == [{
+        "id": "christmas-1", "title": "Christmas pick 1",
+        "artist": "MusicFinder Christmas Collection",
+        "url": f"https://storage.test/{adm.AUDIO_BUCKET}/{key}?token=x"
+    }]
+
+    be.store[(adm.AUDIO_BUCKET, "christmas/christmas-2.mp3")] = (MP3_HEAD, AUDIO_TOTAL)
+    second = api("GET", "/tracks/christmas")
+    assert second.json()["tracks"][1]["title"] == "Christmas pick 2"
+
+
+def test_temporary_christmas_upload_accepts_only_mp3_and_rejects_bad_signatures(api, be):
+    wrong_type = api("POST", "/admin/christmas-slots/christmas-2/upload-url", T_ADMIN,
+                     json={"filename": "song.wav", "size": AUDIO_TOTAL, "content_type": "audio/wav"})
+    assert wrong_type.status_code == 422
+    assert code(wrong_type) == "bad_audio_type"
+
+    be.store[(adm.AUDIO_BUCKET, "christmas/christmas-2.mp3")] = (GARBAGE_HEAD, AUDIO_TOTAL)
+    status = api("GET", "/admin/christmas-slots", T_ADMIN)
+    assert status.status_code == 200
+    assert status.json()["slots"][1]["ready"] is False
+    assert api("GET", "/tracks/christmas").json()["tracks"] == []
+
+    retry = api("POST", "/admin/christmas-slots/christmas-2/upload-url", T_ADMIN,
+                json={"filename": "clean-retry.mp3", "size": AUDIO_TOTAL, "content_type": "audio/mpeg"})
+    assert retry.status_code == 200
+    assert (adm.AUDIO_BUCKET, "christmas/christmas-2.mp3") not in be.store
+
+
 def test_track_records_who_created_and_who_changed_it(api, be):
     tid = create(api, T_ADMIN)
     assert be.row(tid)["created_by"] == ADMIN_EMAIL

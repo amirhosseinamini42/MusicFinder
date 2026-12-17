@@ -35,6 +35,10 @@ AUDIO_BUCKET = os.getenv("MF_AUDIO_BUCKET", "mf-audio")
 COVER_BUCKET = os.getenv("MF_COVER_BUCKET", "mf-covers")
 PUBLIC_URL_TTL = 3600       # seconds a public signed URL lives
 ADMIN_URL_TTL = 600
+CHRISTMAS_SLOTS = {
+    f"christmas-{index}": f"christmas/christmas-{index}.mp3"
+    for index in range(1, 4)
+}
 
 _ident_cache: Dict[str, tuple] = {}
 _hits: Dict[str, deque] = {}
@@ -321,6 +325,27 @@ class UploadUrlsIn(BaseModel):
     cover: Optional[FileDecl] = None
 
 
+def _christmas_key(slot: str) -> str:
+    key = CHRISTMAS_SLOTS.get(slot)
+    if not key:
+        raise err(404, "not_found")
+    return key
+
+
+def _christmas_slot_ready(slot: str) -> tuple:
+    """A slot is complete only after the stored object passes the server-side MP3 signature check."""
+    key = _christmas_key(slot)
+    stored = read_head(AUDIO_BUCKET, key)
+    if stored is None:
+        return False, None
+    head, total = stored
+    try:
+        policy.validate_signature("audio", "mp3", head, total)
+    except policy.PolicyError:
+        return False, None
+    return True, total
+
+
 class FinalizeIn(BaseModel):
     audio: bool = True
     cover: bool = True
@@ -432,6 +457,38 @@ def _has_ack(email: str) -> bool:
 def me(admin: dict = Depends(current_admin)):
     return {"email": admin["email"], "name": admin["name"], "role": admin["role"],
             "rights_ack": _has_ack(admin["email"])}
+
+
+@admin_router.get("/christmas-slots")
+def christmas_slots(admin: dict = Depends(current_admin)):
+    """Temporary owner/admin upload surface for the three seasonal For You tracks."""
+    slots = []
+    for slot in CHRISTMAS_SLOTS:
+        ready, size = _christmas_slot_ready(slot)
+        slots.append({"id": slot, "ready": ready, "size": size})
+    return {"slots": slots, "complete": all(item["ready"] for item in slots)}
+
+
+@admin_router.post("/christmas-slots/{slot}/upload-url")
+def christmas_upload_url(slot: str, body: FileDecl, admin: dict = Depends(current_admin)):
+    """Issue a short-lived URL for one fixed MP3 slot; completed slots cannot be overwritten."""
+    key = _christmas_key(slot)
+    try:
+        ext = policy.check_declared_file("audio", body.filename, body.size, body.content_type)
+    except policy.PolicyError as error:
+        raise _policy_err(error)
+    if ext != "mp3":
+        raise err(422, "bad_audio_type")
+
+    ready, _ = _christmas_slot_ready(slot)
+    if ready:
+        raise err(409, "already_uploaded")
+
+    # A previous interrupted/invalid attempt must not block a clean retry.
+    if read_head(AUDIO_BUCKET, key) is not None:
+        remove_objects(AUDIO_BUCKET, [key])
+
+    return {"url": sign_upload(AUDIO_BUCKET, key), "content_type": "audio/mpeg"}
 
 
 @admin_router.post("/rights-ack")
@@ -715,6 +772,33 @@ def _public_get(tid: str) -> dict:
     if not rows:
         raise err(404, "not_found")                      # drafts / unpublished / deleted look identical: not found
     return rows[0]
+
+
+@public_router.get("/christmas")
+def public_christmas_tracks(request: Request, response: Response):
+    """Return fresh, short-lived playback URLs for verified seasonal tracks only."""
+    response.headers["Cache-Control"] = "no-store"
+    if not _rate_ok(_ip(request), limit=60):
+        raise err(429, "rate_limited")
+
+    verified = {}
+    for slot, key in CHRISTMAS_SLOTS.items():
+        ready, _ = _christmas_slot_ready(slot)
+        if ready:
+            verified[slot] = key
+
+    urls = sign_download(AUDIO_BUCKET, list(verified.values()), PUBLIC_URL_TTL)
+    tracks = [
+        {
+            "id": slot,
+            "title": f"Christmas pick {slot.rsplit('-', 1)[-1]}",
+            "artist": "MusicFinder Christmas Collection",
+            "url": urls.get(key),
+        }
+        for slot, key in verified.items()
+        if urls.get(key)
+    ]
+    return {"tracks": tracks, "expires_in": PUBLIC_URL_TTL}
 
 
 @public_router.get("/search")

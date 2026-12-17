@@ -1,5 +1,7 @@
 {
   "rewrites": [
+    { "source": "/podcasts", "destination": "/podcasts.html" },
+    { "source": "/podcasts/", "destination": "/podcasts.html" },
     { "source": "/adminpanel", "destination": "/admin.html" },
     { "source": "/adminpanel/:path*", "destination": "/admin.html" }
   ]

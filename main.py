@@ -17,6 +17,7 @@ load_dotenv()
 from library import router as library_router
 from admin import admin_router, public_router
 from admin_ai.api import agent_router
+from podcasts import router as podcasts_router
 
 app = FastAPI(title="MusicFinder API")
 
@@ -38,6 +39,7 @@ app.add_middleware(GZipMiddleware, minimum_size=800)
 app.include_router(admin_router)
 app.include_router(public_router)
 app.include_router(agent_router)
+app.include_router(podcasts_router)
 app.include_router(library_router)
 
 # =========================
@@ -336,8 +338,10 @@ def _pick_audius_match(items, title, artist, duration_ms=None):
         "id": track_id,
         "title": track.get("title"),
         "artist": artist,
+        "artist_handle": (track.get("user") or {}).get("handle") if isinstance(track.get("user"), dict) else None,
         "duration": track.get("duration"),
         "artwork": artwork_url,
+        "track_url": f"https://audius.co{track.get('permalink')}" if isinstance(track.get("permalink"), str) and re.fullmatch(r"/[A-Za-z0-9_-]{1,64}/[A-Za-z0-9._-]{1,180}", track.get("permalink")) else None,
         "stream_url": f"{AUDIUS_API_BASE}/tracks/{track_id}/stream",
     }
 
@@ -352,14 +356,15 @@ def audius_search(title: str, artist: str, duration_ms: int | None = None):
     if duration_ms is not None and not 0 < duration_ms <= 3_600_000:
         raise HTTPException(status_code=400, detail={"code": "invalid_duration"})
 
+    # Audius public read endpoints work without a key. Attach one only when
+    # configured; do not make a free public catalog depend on a secret.
     api_key = os.getenv("AUDIUS_API_KEY")
-    if not api_key:
-        raise HTTPException(status_code=503, detail={"code": "audius_not_configured"})
+    headers = {"x-api-key": api_key} if api_key else {}
 
     try:
         response = requests.get(
             f"{AUDIUS_API_BASE}/tracks/search",
-            headers={"x-api-key": api_key},
+            headers=headers,
             params={
                 "query": f"{title} {artist}",
                 "limit": 10,
@@ -657,6 +662,93 @@ def resolve_playback(
         "track": None,
         "fallback_reason": "no_full_stream_available",
     }
+
+
+_spotify_token_cache = {"token": None, "expires_at": 0.0}
+_spotify_token_lock = threading.Lock()
+
+
+def _spotify_app_token():
+    client_id = os.getenv("SPOTIFY_CLIENT_ID", "").strip()
+    client_secret = os.getenv("SPOTIFY_CLIENT_SECRET", "").strip()
+    if not client_id or not client_secret:
+        return None
+
+    with _spotify_token_lock:
+        if _spotify_token_cache["token"] and _spotify_token_cache["expires_at"] > time.time() + 30:
+            return _spotify_token_cache["token"]
+        try:
+            response = requests.post(
+                "https://accounts.spotify.com/api/token",
+                auth=(client_id, client_secret),
+                data={"grant_type": "client_credentials"},
+                timeout=10,
+            )
+            response.raise_for_status()
+            payload = response.json()
+            token = payload.get("access_token") if isinstance(payload, dict) else None
+            expires_in = payload.get("expires_in", 3600) if isinstance(payload, dict) else 3600
+            if not isinstance(token, str) or not token:
+                return None
+            _spotify_token_cache.update({"token": token, "expires_at": time.time() + max(60, int(expires_in or 3600))})
+            return token
+        except (requests.RequestException, ValueError, TypeError):
+            # Never log the exception: auth errors may contain credential metadata.
+            return None
+
+
+@app.get("/spotify/match")
+def spotify_match(title: str, artist: str, duration_ms: int | None = None):
+    """Return a Spotify track ID only after exact title/artist matching."""
+    title = (title or "").strip()[:200]
+    artist = (artist or "").strip()[:200]
+    if not title or not artist:
+        raise HTTPException(status_code=400, detail={"code": "invalid_track_metadata"})
+    if duration_ms is not None and not 0 < duration_ms <= 3_600_000:
+        raise HTTPException(status_code=400, detail={"code": "invalid_duration"})
+
+    token = _spotify_app_token()
+    if not token:
+        return {"matched": False, "reason": "spotify_not_configured"}
+
+    try:
+        response = requests.get(
+            "https://api.spotify.com/v1/search",
+            headers={"Authorization": f"Bearer {token}"},
+            params={"q": f'track:"{title.replace(chr(34), " ")}" artist:"{artist.replace(chr(34), " ")}"', "type": "track", "limit": 5, "market": "US"},
+            timeout=10,
+        )
+        response.raise_for_status()
+        payload = response.json()
+        items = ((payload.get("tracks") or {}).get("items") or []) if isinstance(payload, dict) else []
+    except (requests.RequestException, ValueError, TypeError):
+        return {"matched": False, "reason": "spotify_unavailable"}
+
+    wanted_title = _audius_compare_text(title)
+    wanted_artist = _audius_compare_text(artist)
+    for item in items if isinstance(items, list) else []:
+        if not isinstance(item, dict):
+            continue
+        track_id = item.get("id")
+        if not isinstance(track_id, str) or not re.fullmatch(r"[A-Za-z0-9]{22}", track_id):
+            continue
+        if _audius_compare_text(item.get("name")) != wanted_title:
+            continue
+        artists = [entry.get("name", "") for entry in item.get("artists", []) if isinstance(entry, dict)]
+        if wanted_artist not in {_audius_compare_text(name) for name in artists}:
+            continue
+        matched_duration = item.get("duration_ms")
+        if duration_ms is not None:
+            if not isinstance(matched_duration, int) or abs(matched_duration - duration_ms) > max(10_000, duration_ms * 0.05):
+                continue
+        return {
+            "matched": True,
+            "spotify_track_id": track_id,
+            "title": item.get("name"),
+            "artist": ", ".join(artists),
+            "duration_ms": matched_duration,
+        }
+    return {"matched": False, "reason": "no_exact_match"}
 
 
 def _lyrics_rate_ok(client_ip):

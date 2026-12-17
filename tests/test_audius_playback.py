@@ -21,6 +21,7 @@ def audius_track(**overrides):
         "is_stream_gated": False,
         "play_count": 1200,
         "user": {"name": "The Weeknd"},
+        "permalink": "/theweeknd/blinding-lights",
         "artwork": {"480x480": "https://images.example/cover.jpg"},
     }
     track.update(overrides)
@@ -40,16 +41,23 @@ class FakeResponse:
             raise main.requests.HTTPError("Audius request failed")
 
 
-def test_audius_search_requires_server_side_api_key(client, monkeypatch):
+def test_audius_public_search_works_without_an_api_key(client, monkeypatch):
     monkeypatch.delenv("AUDIUS_API_KEY", raising=False)
-    monkeypatch.setattr(main.requests, "get", lambda *args, **kwargs: pytest.fail("No request without key"))
+    calls = []
+
+    def fake_get(url, headers=None, params=None, timeout=None):
+        calls.append((url, headers, params, timeout))
+        return FakeResponse({"data": [audius_track()]})
+
+    monkeypatch.setattr(main.requests, "get", fake_get)
 
     response = client.get("/audius/search", params={
         "title": "Blinding Lights", "artist": "The Weeknd", "duration_ms": 200000
     })
 
-    assert response.status_code == 503
-    assert response.json() == {"detail": {"code": "audius_not_configured"}}
+    assert response.status_code == 200
+    assert response.json()["track"]["id"] == "track123"
+    assert calls[0][1] == {}
 
 
 def test_audius_search_uses_api_key_header_and_returns_exact_stream_match(client, monkeypatch):
@@ -71,6 +79,8 @@ def test_audius_search_uses_api_key_header_and_returns_exact_stream_match(client
     assert payload["track"]["id"] == "track123"
     assert payload["track"]["stream_url"].endswith("/tracks/track123/stream")
     assert payload["track"]["artwork"] == "https://images.example/cover.jpg"
+    assert payload["track"]["artist_handle"] is None
+    assert payload["track"]["track_url"] == "https://audius.co/theweeknd/blinding-lights"
     assert calls[0][1] == {"x-api-key": "test-key-never-return-this"}
     assert calls[0][2]["query"] == "Blinding Lights The Weeknd"
     assert "test-key-never-return-this" not in response.text

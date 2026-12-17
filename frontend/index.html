@@ -1143,6 +1143,10 @@ main {
     border: 0;
     border-radius: 14px;
 }
+.fullPlayerBody .spotifyEmbed { display:block; width:100%; min-width:280px; height:352px; border:0; border-radius:14px; background:#121212; }
+.spotifyFallback { display:grid; gap:10px; padding:16px; border:1px solid rgba(255,255,255,.12); border-radius:14px; background:rgba(255,255,255,.045); }
+.spotifyFallback p { margin:0; color:var(--muted); font-size:13px; line-height:1.55; }
+.spotifyFallback a { display:inline-flex; align-items:center; justify-content:center; min-height:42px; padding:10px 14px; border-radius:12px; background:#1ed760; color:#07140b; font-weight:750; }
 
 .fullPlayerQueueControls {
     display: flex;
@@ -4870,8 +4874,10 @@ const playerClose = document.getElementById("playerClose");
 
 const ICON_PLAY = '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
 const ICON_PAUSE = '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>';
+let playerIsPlaying = false;
 
 function setPlayerPlaying(isPlaying) {
+    playerIsPlaying = !!isPlaying;
     playerPlay.innerHTML = isPlaying ? ICON_PAUSE : ICON_PLAY;
     playerPlay.setAttribute("aria-label", isPlaying ? "Pause" : "Play");
 }
@@ -5170,6 +5176,28 @@ function setInternetArchiveAttribution(track) {
 }
 
 
+function setAudiusAttribution(track) {
+    const node = document.getElementById("playerSourceAttribution");
+    if (!node) return;
+    try {
+        const parsed = new URL(track?.track_url || "");
+        if (parsed.protocol !== "https:" || parsed.hostname !== "audius.co" || !/^\/[A-Za-z0-9_-]{1,64}\/[A-Za-z0-9._-]{1,180}$/.test(parsed.pathname)) {
+            clearPlayerSourceAttribution();
+            return;
+        }
+        const link = document.createElement("a");
+        link.href = parsed.href;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.textContent = "Audius";
+        node.replaceChildren(link);
+        node.hidden = false;
+    } catch (error) {
+        clearPlayerSourceAttribution();
+    }
+}
+
+
 /* Silent audio used to unlock playback on iOS Safari.
    Built at load time: 8 kHz, 8-bit, mono WAV of 0.3 s of silence (same format as before, no embedded blob). */
 
@@ -5294,6 +5322,13 @@ async function loadSmartPlaybackSong(song) {
     if (!song) return;
 
     const loadId = ++playerLoadId;
+    if (spotifyEmbedController) {
+        try { spotifyEmbedController.destroy(); } catch {}
+        spotifyEmbedController = null;
+    }
+    playerPlay.disabled = false;
+    playerProgress.disabled = false;
+    playerVolume.disabled = false;
     currentPlaybackProvider = "lookup";
     currentPlaybackSong = song;
     clearPlayerSourceAttribution();
@@ -5328,6 +5363,7 @@ async function loadSmartPlaybackSong(song) {
         currentPreviewIndex = 0;
         playerArtist.textContent = `${artists.join(", ") || "Unknown Artist"} · ${label}`;
         if (provider === "internet_archive") setInternetArchiveAttribution(track);
+        else if (provider === "audius") setAudiusAttribution(track);
         else clearPlayerSourceAttribution();
         musicAudio.src = track.stream_url;
         musicAudio.load();
@@ -5368,10 +5404,10 @@ async function loadSmartPlaybackSong(song) {
             excludedProviders.push(provider);
             continue;
         }
-        showPlaybackUnavailable(song);
+        await showSpotifyFullPlayer(song, loadId);
         return;
     }
-    showPlaybackUnavailable(song);
+    await showSpotifyFullPlayer(song, loadId);
 }
 
 
@@ -5391,7 +5427,7 @@ async function tryInternetArchiveFallback(song) {
     if (loadId !== playerLoadId) return;
     const track = resolution?.provider === "internet_archive" ? resolution.track : null;
     if (!track || !track.stream_url) {
-        showPlaybackUnavailable(song);
+        await showSpotifyFullPlayer(song, loadId);
         return;
     }
 
@@ -5413,8 +5449,8 @@ async function tryInternetArchiveFallback(song) {
             setPlayerPlaying(false);
             return;
         }
-        console.warn("Internet Archive fallback stream failed; no full-stream source remains.", error);
-        showPlaybackUnavailable(song);
+        console.warn("Internet Archive fallback stream failed; switching to Spotify.", error);
+        await showSpotifyFullPlayer(song, loadId);
     }
 }
 
@@ -5422,6 +5458,17 @@ async function tryInternetArchiveFallback(song) {
 /* Play / Pause */
 
 playerPlay.addEventListener("click", () => {
+
+    if (currentPlaybackProvider === "spotify") {
+        if (!spotifyEmbedController) return;
+        try {
+            if (playerIsPlaying) spotifyEmbedController.pause();
+            else spotifyEmbedController.resume();
+        } catch (error) {
+            console.warn("Spotify playback control is temporarily unavailable.");
+        }
+        return;
+    }
 
     if (!musicAudio.src || isUnlockSound()) {
         return;
@@ -5436,6 +5483,14 @@ playerPlay.addEventListener("click", () => {
 });
 
 playerStop.addEventListener("click", () => {
+    if (currentPlaybackProvider === "spotify") {
+        try { spotifyEmbedController?.pause(); spotifyEmbedController?.seek(0); } catch {}
+        playerProgress.value = 0;
+        playerMiniFill.style.width = "0%";
+        playerCurrentTime.textContent = "0:00";
+        setPlayerPlaying(false);
+        return;
+    }
     musicAudio.pause();
     try { musicAudio.currentTime = 0; } catch {}
     playerProgress.value = 0;
@@ -5458,6 +5513,7 @@ musicAudio.addEventListener("pause", () => {
 musicAudio.addEventListener("error", () => {
 
     if (isUnlockSound()) return;
+    if (currentPlaybackProvider === "spotify") return;
     if (currentPlaybackProvider === "lookup") return;
 
     if (currentPlaybackProvider === "audius" && currentPlaybackSong) {
@@ -5467,8 +5523,8 @@ musicAudio.addEventListener("error", () => {
     }
 
     if (currentPlaybackProvider === "internet_archive" && currentPlaybackSong) {
-        console.warn("Internet Archive audio element failed; no full-stream source remains.");
-        showPlaybackUnavailable(currentPlaybackSong);
+        console.warn("Internet Archive audio element failed; switching to Spotify.");
+        showSpotifyFullPlayer(currentPlaybackSong);
         return;
     }
 
@@ -5525,6 +5581,13 @@ musicAudio.addEventListener("loadedmetadata", () => {
 
 playerProgress.addEventListener("input", () => {
 
+    if (currentPlaybackProvider === "spotify") {
+        if (spotifyEmbedController && spotifyPlaybackDurationMs > 0) {
+            try { spotifyEmbedController.seek((Number(playerProgress.value) / 100) * spotifyPlaybackDurationMs); } catch {}
+        }
+        return;
+    }
+
     if (!musicAudio.duration) {
         return;
     }
@@ -5538,6 +5601,11 @@ playerProgress.addEventListener("input", () => {
 /* Volume */
 
 playerVolume.addEventListener("input", () => {
+
+    if (currentPlaybackProvider === "spotify") {
+        try { spotifyEmbedController?.setVolume(Number(playerVolume.value) * 100); } catch {}
+        return;
+    }
 
     musicAudio.volume =
         Number(playerVolume.value);
@@ -5685,6 +5753,176 @@ function showPlaybackUnavailable(song) {
 }
 
 
+let spotifyIframeApi = null;
+let spotifyEmbedController = null;
+let spotifyPlaybackDurationMs = 0;
+let resolveSpotifyIframeApi;
+const spotifyIframeApiReady = new Promise(resolve => { resolveSpotifyIframeApi = resolve; });
+window.onSpotifyIframeApiReady = api => {
+    spotifyIframeApi = api;
+    resolveSpotifyIframeApi(api);
+};
+
+async function mountSpotifyTrackEmbed(trackId, title, artist, loadId) {
+    const body = document.getElementById("fullPlayerBody");
+    if (!body) return;
+    const mount = document.createElement("div");
+    mount.className = "spotifyEmbedMount";
+    body.replaceChildren(mount);
+
+    const api = spotifyIframeApi || await Promise.race([
+        spotifyIframeApiReady,
+        new Promise(resolve => window.setTimeout(() => resolve(null), 8000))
+    ]);
+    if (loadId !== playerLoadId || !mount.isConnected) return;
+
+    if (api && typeof api.createController === "function") {
+        try {
+            api.createController(mount, { uri: `spotify:track:${trackId}`, width: "100%", height: "352" }, controller => {
+                if (loadId !== playerLoadId) { controller.destroy?.(); return; }
+                spotifyEmbedController = controller;
+                controller.addListener("ready", () => {
+                    if (loadId !== playerLoadId) return;
+                    playerPlay.disabled = false;
+                    playerProgress.disabled = false;
+                    playerVolume.disabled = false;
+                    setPlayerPlaying(false);
+                });
+                controller.addListener("playback_update", event => {
+                    if (loadId !== playerLoadId || !event?.data) return;
+                    const position = Number(event.data.position);
+                    const duration = Number(event.data.duration);
+                    const paused = Boolean(event.data.isPaused);
+                    setPlayerPlaying(!paused);
+                    if (Number.isFinite(duration) && duration > 0) {
+                        spotifyPlaybackDurationMs = duration;
+                        playerDuration.textContent = formatPlayerTime(duration / 1000);
+                    }
+                    if (Number.isFinite(position) && position >= 0) {
+                        playerCurrentTime.textContent = formatPlayerTime(position / 1000);
+                        if (spotifyPlaybackDurationMs > 0) {
+                            const progress = Math.min(100, position / spotifyPlaybackDurationMs * 100);
+                            playerProgress.value = progress;
+                            playerMiniFill.style.width = `${progress}%`;
+                        }
+                    }
+                });
+                controller.addListener("playback_started", () => {
+                    if (loadId === playerLoadId) setPlayerPlaying(true);
+                });
+            });
+            return;
+        } catch (error) {
+            console.warn("Spotify Embed controller unavailable; using the standard embed.");
+        }
+    }
+
+    if (loadId !== playerLoadId) return;
+    const frame = document.createElement("iframe");
+    frame.className = "spotifyEmbed";
+    frame.src = `https://open.spotify.com/embed/track/${trackId}?utm_source=generator&theme=0`;
+    frame.title = `Spotify player: ${title} by ${artist}`;
+    frame.allow = "autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture";
+    frame.setAttribute("allowfullscreen", "");
+    frame.setAttribute("loading", "lazy");
+    body.replaceChildren(frame);
+    playerPlay.disabled = true;
+    playerProgress.disabled = true;
+    playerVolume.disabled = true;
+}
+
+
+async function showSpotifyFullPlayer(song, expectedLoadId) {
+    if (!song) return false;
+    const loadId = Number.isInteger(expectedLoadId) ? expectedLoadId : ++playerLoadId;
+    if (loadId !== playerLoadId) return false;
+
+    currentPlaybackProvider = "spotify";
+    currentPlaybackSong = song;
+    spotifyPlaybackDurationMs = 0;
+    if (spotifyEmbedController) {
+        try { spotifyEmbedController.destroy(); } catch {}
+        spotifyEmbedController = null;
+    }
+    musicPlayer.dataset.playbackMode = "spotify";
+    currentPreviewSources = [];
+    currentPreviewIndex = 0;
+    musicAudio.pause();
+    musicAudio.removeAttribute("src");
+    musicAudio.load();
+    setPlayerPlaying(false);
+    playerPlay.disabled = false;
+    playerProgress.disabled = false;
+    playerVolume.disabled = false;
+
+    const artists = song.artists?.map(item => item.name).filter(Boolean) || [];
+    const artist = artists[0] || "Unknown Artist";
+    const title = song.name || "Unknown Song";
+    playerTitle.textContent = title;
+    playerArtist.textContent = `${artists.join(", ") || artist} · Spotify`;
+    playerCover.src = song.album?.images?.[0]?.url || "";
+    playerProgress.value = 0;
+    playerMiniFill.style.width = "0%";
+    playerCurrentTime.textContent = "0:00";
+    playerDuration.textContent = "0:00";
+
+    const body = document.getElementById("fullPlayerBody");
+    const note = document.getElementById("fullPlayerNote");
+    if (body) body.innerHTML = `<div class="fullPlayerLoading">${document.documentElement.lang === "fa" ? "در حال پیدا کردن نسخهٔ Spotify…" : "Finding the Spotify version…"}</div>`;
+    if (note) note.textContent = "";
+
+    let spotifyTrackId = String(song.spotify_track_id || "");
+    const directUrl = song.external_urls?.spotify || song.spotify_url || "";
+    const directMatch = typeof directUrl === "string"
+        ? directUrl.match(/^https:\/\/open\.spotify\.com\/track\/([A-Za-z0-9]{22})(?:[/?#].*)?$/i)
+        : null;
+    if (!/^[A-Za-z0-9]{22}$/.test(spotifyTrackId) && directMatch) spotifyTrackId = directMatch[1];
+
+    if (!/^[A-Za-z0-9]{22}$/.test(spotifyTrackId)) {
+        try {
+            const params = new URLSearchParams({ title, artist });
+            if (Number.isFinite(song.duration_ms) && song.duration_ms > 0) params.set("duration_ms", String(Math.round(song.duration_ms)));
+            const response = await fetch(`${API_BASE}/spotify/match?${params.toString()}`);
+            if (response.ok) {
+                const match = await response.json();
+                if (match?.matched && /^[A-Za-z0-9]{22}$/.test(match.spotify_track_id || "")) spotifyTrackId = match.spotify_track_id;
+            }
+        } catch (error) {
+            console.info("Spotify matching is not configured or currently unavailable.");
+        }
+    }
+
+    if (loadId !== playerLoadId) return false;
+    if (/^[A-Za-z0-9]{22}$/.test(spotifyTrackId)) {
+        await mountSpotifyTrackEmbed(spotifyTrackId, title, artist, loadId);
+    } else if (body) {
+        const panel = document.createElement("div");
+        panel.className = "spotifyFallback";
+        const message = document.createElement("p");
+        message.textContent = document.documentElement.lang === "fa"
+            ? "شناسهٔ دقیق این آهنگ در Spotify پیدا نشد. می‌توانی آن را در Spotify جست‌وجو کنی."
+            : "We couldn't match this track to an exact Spotify result yet.";
+        const link = document.createElement("a");
+        link.href = `https://open.spotify.com/search/${encodeURIComponent(`${title} ${artist}`)}`;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.textContent = document.documentElement.lang === "fa" ? "جست‌وجو در Spotify" : "Find this track on Spotify";
+        panel.append(message, link);
+        body.replaceChildren(panel);
+        playerPlay.disabled = true;
+        playerProgress.disabled = true;
+        playerVolume.disabled = true;
+    }
+
+    if (note) note.textContent = document.documentElement.lang === "fa"
+        ? "این پخش‌کننده از Spotify استفاده می‌کند."
+        : "Playback is provided by Spotify.";
+    musicPlayer.classList.remove("minimized");
+    musicPlayer.classList.add("mode-full", "active");
+    return /^[A-Za-z0-9]{22}$/.test(spotifyTrackId);
+}
+
+
 function playFullSong(song) {
     if (!song) return;
     const inResults = (window.currentTracks || []).some(track => track.id === song.id);
@@ -5701,6 +5939,11 @@ function playQueueRelative(direction) {
 
 
 function closeFullPlayer() {
+    playerLoadId++;
+    if (spotifyEmbedController) {
+        try { spotifyEmbedController.destroy(); } catch {}
+        spotifyEmbedController = null;
+    }
     musicPlayer.classList.remove("mode-full", "active", "minimized");
     document.getElementById("fullPlayerBody").innerHTML = "";
     document.getElementById("fullPlayerNote").textContent = "";
@@ -6203,7 +6446,7 @@ function showTelegramPanel(query, copied) {
     const esc = v => escapeHtml(v);
 
     const S = {
-        navFav: ["Favorites", "علاقه‌مندی‌ها"], navPl: ["Playlists", "پلی‌لیست‌ها"],
+        navFav: ["Favorites", "علاقه‌مندی‌ها"], navPl: ["Playlists", "پلی‌لیست‌ها"], navPodcasts: ["Podcasts", "پادکست‌ها"],
         favTitle: ["Favorite Songs", "آهنگ‌های مورد علاقه"],
         favSub: ["Songs you've saved with the heart button.", "آهنگ‌هایی که با دکمه قلب ذخیره کرده‌اید."],
         favEmpty: ["No favorite songs yet. Tap the heart on any song.", "هنوز آهنگ مورد علاقه‌ای ندارید. روی قلب کنار هر آهنگ بزنید."],
@@ -6611,7 +6854,9 @@ function showTelegramPanel(query, copied) {
         if (after) {
             const mk = (id, target, key) => { const x = document.createElement("button"); x.className = "menuItem"; x.id = id; x.setAttribute("onclick", `goTo('${target}')`); x.dataset.t = key; return x; };
             const f = mk("mfMenuFav", "favorites", "navFav"), p = mk("mfMenuPl", "playlists", "navPl");
-            after.after(f); f.after(p);
+            const podcasts = document.createElement("a");
+            podcasts.className = "menuItem"; podcasts.id = "mfMenuPodcasts"; podcasts.href = "/podcasts"; podcasts.dataset.t = "navPodcasts";
+            after.after(f); f.after(p); p.after(podcasts);
         }
     }
     function renderEmail() {
@@ -6851,5 +7096,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
 
 
+<script src="https://open.spotify.com/embed/iframe-api/v1" async></script>
 </body>
 </html>

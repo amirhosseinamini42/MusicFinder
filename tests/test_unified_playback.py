@@ -99,19 +99,20 @@ def test_playback_resolver_validates_metadata_and_duration():
     assert invalid_duration.json()["detail"]["code"] == "invalid_duration"
 
 
-def test_frontend_uses_backend_resolver_and_has_no_spotify_embed_player():
+def test_frontend_uses_backend_resolver_and_has_spotify_fallback():
     from pathlib import Path
 
     source = (Path(__file__).resolve().parents[1] / "frontend" / "index.html").read_text(encoding="utf-8")
     assert '`${API_BASE}/playback/resolve?' in source
     assert "findAudiusTrack(song)" not in source
     assert "findInternetArchiveTrack(song)" not in source
-    assert "open.spotify.com" not in source
-    assert "api.spotify.com" not in source
-    assert "accounts.spotify.com" not in source
+    assert "function showSpotifyFullPlayer(song, expectedLoadId)" in source
+    assert "function mountSpotifyTrackEmbed(trackId, title, artist, loadId)" in source
+    assert "https://open.spotify.com/embed/track/" in source
+    assert "${API_BASE}/spotify/match?" in source
+    assert "https://open.spotify.com/embed/iframe-api/v1" in source
     assert 'message.textContent = "This track isn\'t available for full streaming inside MusicFinder.' in source
     assert 'function showPlaybackUnavailable(song)' in source
-    assert '"This track isn\'t available for full streaming inside MusicFinder.' in source
     assert 'function playPreviewFromModal()' in source
     assert 'function loadPlayerSong(song, autoPlay = false)' in source
     assert ".musicPlayer.minimized .playerSourceAttribution { display:none !important; }" in source

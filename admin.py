@@ -317,7 +317,7 @@ class TrackCreate(BaseModel):
     is_unreleased: bool = False
     client_request_id: Optional[str] = Field(default=None, pattern=r"^[A-Za-z0-9_-]{8,64}$")
     audio: FileDecl
-    cover: Optional[FileDecl] = None
+    cover: FileDecl
 
 
 class UploadUrlsIn(BaseModel):
@@ -616,6 +616,8 @@ def finalize(tid: str, body: FinalizeIn, admin: dict = Depends(current_admin)):
     # has not been verified and promoted to audio_path.
     if not track.get("audio_path"):
         errors.setdefault("audio", "upload_missing")
+    if not track.get("cover_path"):
+        errors.setdefault("cover", "upload_missing")
     if errors:
         raise HTTPException(status_code=422, detail={"code": "finalize_failed", "files": errors, "track": _admin_view(track)})
     return {"track": _admin_view(track)}

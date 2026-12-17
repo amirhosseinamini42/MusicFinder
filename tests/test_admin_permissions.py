@@ -409,10 +409,10 @@ def test_audio_and_cover_upload_end_to_end(api, be, who):
     assert track["audio_size"] == AUDIO_TOTAL and track["status"] == "draft"
 
 
-def test_audio_only_upload_without_cover(api, be):
-    tid = create_uploaded(api, be, T_ADMIN, cover=None)
-    row = be.row(tid)
-    assert row["audio_path"] and row["cover_path"] is None
+def test_track_creation_requires_a_cover_before_any_record_or_upload_url(api, be):
+    r = api("POST", "/admin/tracks", T_ADMIN, json=body(cover=None))
+    assert r.status_code == 422
+    assert be.tracks == [] and be.sign_calls == 0
 
 
 def test_unreleased_flag_is_stored_toggled_and_exposed_publicly(api, be):
@@ -447,7 +447,7 @@ def test_finalize_cannot_skip_audio_by_omitting_the_upload_url_step(api, be):
     row["audio_ext_new"] = None
     r = api("POST", f"/admin/tracks/{tid}/finalize", T_ADMIN, json={"audio": False, "cover": False})
     assert r.status_code == 422 and code(r) == "finalize_failed"
-    assert r.json()["detail"]["files"] == {"audio": "upload_missing"}
+    assert r.json()["detail"]["files"] == {"audio": "upload_missing", "cover": "upload_missing"}
     assert be.row(tid)["audio_path"] is None
     assert api("GET", "/admin/tracks", T_ADMIN).json()["tracks"] == []
 
@@ -496,9 +496,10 @@ def test_failed_audio_replacement_preserves_the_live_audio(api, be):
 
 
 def test_finalize_rejects_file_whose_content_does_not_match_its_type(api, be):
-    tid = create(api, T_ADMIN, cover=None)
+    tid = create(api, T_ADMIN)
     key = be.put(tid, "audio", head=GARBAGE_HEAD)
-    r = api("POST", f"/admin/tracks/{tid}/finalize", T_ADMIN, json={"audio": True, "cover": False})
+    be.put(tid, "cover")
+    r = api("POST", f"/admin/tracks/{tid}/finalize", T_ADMIN, json={"audio": True, "cover": True})
     assert r.status_code == 422 and r.json()["detail"]["files"] == {"audio": "bad_audio_file"}
     assert key in be.removed                               # the bad object is deleted
     row = be.row(tid)
@@ -506,9 +507,10 @@ def test_finalize_rejects_file_whose_content_does_not_match_its_type(api, be):
 
 
 def test_finalize_rejects_oversized_stored_object(api, be):
-    tid = create(api, T_ADMIN, cover=None)
+    tid = create(api, T_ADMIN)
     be.put(tid, "audio", total=policy.MAX_AUDIO_BYTES + 1)
-    r = api("POST", f"/admin/tracks/{tid}/finalize", T_ADMIN, json={"audio": True, "cover": False})
+    be.put(tid, "cover")
+    r = api("POST", f"/admin/tracks/{tid}/finalize", T_ADMIN, json={"audio": True, "cover": True})
     assert r.json()["detail"]["files"] == {"audio": "audio_too_large"}
     assert be.row(tid)["audio_path"] is None
 
@@ -620,7 +622,7 @@ def test_same_request_id_from_two_admins_does_not_collide(api, be):
 
 
 def test_retry_after_failed_upload_gets_fresh_urls_and_cleans_the_old_key(api, be):
-    tid = create(api, T_ADMIN, cover=None)
+    tid = create(api, T_ADMIN)
     k1 = be.row(tid)["audio_path_new"]
     r = api("POST", f"/admin/tracks/{tid}/upload-urls", T_ADMIN,
             json={"audio": {"filename": "a.mp3", "size": AUDIO_TOTAL, "content_type": "audio/mpeg"}})
@@ -628,7 +630,8 @@ def test_retry_after_failed_upload_gets_fresh_urls_and_cleans_the_old_key(api, b
     k2 = be.row(tid)["audio_path_new"]
     assert k2 != k1 and k1 in be.removed
     be.put(tid, "audio")
-    assert api("POST", f"/admin/tracks/{tid}/finalize", T_ADMIN, json={"audio": True, "cover": False}).status_code == 200
+    be.put(tid, "cover")
+    assert api("POST", f"/admin/tracks/{tid}/finalize", T_ADMIN, json={"audio": True, "cover": True}).status_code == 200
     assert be.row(tid)["audio_path"] == k2 and len(be.tracks) == 1
 
 

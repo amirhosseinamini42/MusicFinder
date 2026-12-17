@@ -481,7 +481,7 @@ function viewUpload() {
         <div class="row"><div><label>Audio file * (MP3, M4A, WAV, OGG, FLAC · max 30 MB)</label>
         <div class="drop" id="dzA" tabindex="0" role="button" aria-label="Choose audio file">Drop audio here, click to choose, or press Ctrl+V to paste</div>
         <input id="fAudio" type="file" class="hidden" accept=".mp3,.m4a,.wav,.ogg,.flac,audio/*"><div class="fileInfo" id="aInfo"></div></div>
-        <div><label>Cover image (JPG, PNG, WebP · max 5 MB)</label>
+        <div><label>Cover image * (JPG, PNG, WebP · max 5 MB)</label>
         <div class="drop" id="dzC" tabindex="0" role="button" aria-label="Choose cover image">Drop cover here or click to choose</div>
         <input id="fCover" type="file" class="hidden" accept=".jpg,.jpeg,.png,.webp,image/*"><div class="fileInfo" id="cInfo"></div></div></div>
         <img id="coverPrev" class="cov hidden" alt="Cover preview" style="width:110px;height:110px;margin-top:12px">
@@ -604,6 +604,7 @@ async function doUpload() {
     const audio = needAudio ? (pickedAudio || (pending && pending.audio) || null) : null;
     const cover = needCover ? (pickedCover || (pending && pending.cover) || null) : null;
     if (needAudio && !audio) return note(msg, "Choose an audio file.");
+    if (needCover && !cover) return note(msg, "Choose a cover image. Every uploaded track needs its own cover.");
     for (const [k, f] of [["audio", audio], ["cover", cover]]) { const pr = f && fileProblem(k, f); if (pr) return note(msg, (k === "audio" ? "Audio: " : "Cover: ") + pr); }
     try { if (!(await ensureRightsAck())) return; } catch (e) { return note(msg, msgFor(e.code)); }
     const meta = { title, artist, album: $("#fAlbum").value, description: $("#fDesc").value, is_unreleased: $("#fUn").checked, download_enabled: $("#fDl").checked };
@@ -686,7 +687,7 @@ async function doUpload() {
             }
             detail = Object.entries(files).map(([k, c]) => (k === "audio" ? "Audio: " : "Cover: ") + msgFor(c)).join(" ");
             if (rejected.includes("audio")) detail += " The draft was kept: choose a replacement audio file and press Retry upload.";
-            else if (rejected.includes("cover")) detail += " The draft was kept: choose another cover, or press Retry upload to finish without one.";
+            else if (rejected.includes("cover")) detail += " The draft was kept: choose another cover and press Retry upload.";
             else detail += " Press Retry upload.";
         } else {
             detail = e.code ? msgFor(e.code) : (uploadFailMessage(e) || "Upload failed. Press the button to retry.");
@@ -914,7 +915,7 @@ function editDlg(t) {
         <label class="check"><input type="checkbox" id="eR" ${t.rights_confirmed ? "checked" : ""}> <span>I have the rights to distribute this track.</span></label>
         <label class="check"><input type="checkbox" id="eUn" ${t.is_unreleased ? "checked" : ""}> <span>Unreleased song (shows an Unreleased badge publicly).</span></label>
         <div class="editSection"><label>Audio file</label><div id="eAudioInfo" class="fileInfo">${t.has_audio ? `Uploaded${t.audio_size ? " · " + fmtSize(t.audio_size) : ""}` : "No verified audio file"}</div>
-        ${t.status === "published" ? `<p class="muted">Unpublish this track before replacing its audio.</p>` : `<div class="drop" id="dzEA" tabindex="0" role="button" aria-label="Choose replacement audio">Drop replacement audio here or click to choose</div><input id="eAf" type="file" class="hidden" accept=".mp3,.m4a,.wav,.ogg,.flac,audio/*"><div id="eAm"></div>`}</div>
+        ${t.status === "published" ? `<p class="muted">Unpublish this track before changing its audio.</p>` : `<div class="actions" style="margin:8px 0"><button class="btn sm" id="eChangeAudio" type="button">Change audio</button></div><div class="drop" id="dzEA" tabindex="0" role="button" aria-label="Choose replacement audio">Or drop a replacement audio file here</div><input id="eAf" type="file" class="hidden" accept=".mp3,.m4a,.wav,.ogg,.flac,audio/*"><div id="eAm"></div>`}</div>
         <div class="editSection"><label>Cover</label><div id="eCov" class="muted">Loading…</div>
         <div class="drop" id="dzE" tabindex="0" role="button">Drop a new cover here or click to choose</div><input id="eCf" type="file" class="hidden" accept=".jpg,.jpeg,.png,.webp,image/*">
         <div class="actions"><button class="btn sm danger ${t.has_cover ? "" : "hidden"}" id="eCrm" type="button">Remove cover</button></div><div id="eCm"></div></div>
@@ -947,6 +948,7 @@ function editDlg(t) {
     };
     const audioInput = h.querySelector("#eAf"), audioDrop = h.querySelector("#dzEA"), audioMsg = h.querySelector("#eAm");
     if (audioInput && audioDrop) {
+        h.querySelector("#eChangeAudio").onclick = () => audioInput.click();
         audioDrop.onclick = () => audioInput.click();
         audioDrop.onkeydown = event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); audioInput.click(); } };
         audioDrop.ondragover = event => { event.preventDefault(); audioDrop.classList.add("over"); };

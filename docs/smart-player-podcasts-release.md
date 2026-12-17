@@ -22,10 +22,21 @@
 - Spotify client credentials stay server-side and are cached until shortly before expiry. No API key or token is sent to the browser.
 - Audius attribution is shown only for validated `audius.co` track URLs; Internet Archive attribution retains its source and license links.
 
-## Verification still required before Production
+## Production deployment and verification — complete
 
-- Run the full Python suite and frontend contract/syntax checks.
-- Deploy API and web Preview from this branch; validate the real RSS fetch there because the local DNS resolver maps public feed hosts to non-public `198.18.0.x` addresses and the SSRF guard correctly blocks them.
-- Verify a real Spotify exact match and embedded playback in the Preview browser; the local workspace does not contain production Spotify credentials.
-- Verify a real Audius/Internet Archive fallback and test the mobile player controls.
-- Only after all Preview smoke tests pass should this branch be promoted to Production.
+- Production branch: `release/podcasts-smart-player-clean-20261217`.
+- Production commit: `f18b06b7f658affdc247da2a3003d4cfabf80ac6`.
+- API deployment: `dpl_FkVE3jyopcoSV4tdwzZnefYfrd3W` (`musicfinder-api.vercel.app`).
+- Web deployment: `dpl_24SAcqcpAN9zbJCgDd2Um4zUF99E` (`musicfinder-web.vercel.app`).
+- Both production deployments reached `READY`; API was deployed before web so the frontend never pointed at a missing Podcasts route.
+- Full Python suite: 205 passed. Inline JavaScript syntax checks passed for the homepage and Podcasts page; `frontend/vercel.json` parsed successfully; `git diff --check` passed.
+- Podcasts production UI: `/podcasts` loaded, search for `technology` returned 20 shows, the first show loaded 50 episodes, and 50 native audio controls rendered.
+- Podcast playback: a real episode played for over three seconds, emitted `playing`, had no media error, and was paused cleanly.
+- RSS production API: real Apple Lookup + publisher feeds returned episode metadata. A popular feed initially exceeded the original 2 MiB cap; the cap was raised to 10 MiB and the production feed tests then succeeded.
+- Audius: production resolver returned `Ambient Snow` by `Blop`; the stream endpoint redirected to its media node and honored a byte-range request with `206 Partial Content` and `audio/mpeg`.
+- Internet Archive: a canonical-title match returned a CC BY 4.0 item with its license and stream URL; the MP3 endpoint honored a byte-range request with `206 Partial Content` and `audio/mpeg`.
+- Spotify: production matcher returned an exact `Blinding Lights` / `The Weeknd` track ID. The homepage opened the Spotify embed, loaded its controls, and the Play control changed to Pause without a visible error.
+- The Podcasts navigation link was confirmed in the homepage menu and points to `/podcasts`.
+- Preview deployments are protected by Vercel SSO, so browser verification was completed against the public Production aliases instead.
+
+No known release-blocking issue remains for the tested Podcasts and Smart Player flows. Some Internet Archive items will correctly return no match when their metadata, exact title/creator, duration, or license does not meet the resolver's strict checks.

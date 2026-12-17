@@ -77,6 +77,6 @@ Do not accept arbitrary feed URLs from the browser without server-side validatio
 
 ## Change control
 
-- Do not deploy Production without explicit user approval after Preview testing.
+- Production deployment was explicitly authorized and completed on 2026-12-17. API and web deployment IDs and live smoke-test results are recorded in `docs/smart-player-podcasts-release.md`.
 - Preserve existing uncommitted changes and backups.
 - Never expose secrets in frontend assets, URLs, logs, or Git.

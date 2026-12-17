@@ -4,7 +4,7 @@ Updated: 2026-12-17
 
 ## Production version currently serving
 
-- API Production deployment: `dpl_H7LJtq4NjEpRScRs5dhHQxJqk6W5` from commit `fbfd10a1e595b77d020a35b26abe934d915453bf`.
+- API Production deployment: `dpl_GGF39AEbwwjhjSUt8Xyie11ukyDD` from commit `1512b3f997593b0ebde7fb2c9d5c750b3875ead8`.
 - Web Production deployment: `dpl_4xktHNejnXQkqKHgJETeaWJcvyd9` from commit `9238f37`.
 - These are not yet the final follow-up builds. New local fixes described below must be committed and deployed.
 
@@ -17,6 +17,7 @@ Updated: 2026-12-17
 - The homepage renders three Christmas slots in For You; their Play buttons are disabled until the user supplies the MP3 files.
 - The MusicFinder wordmark uses one consistent warm-brown/gold color, and the snowfall pseudo-element animation is active.
 - Preview deployments reached `READY`, but Vercel SSO blocked unauthenticated browser access. No attempt was made to bypass SSO.
+- A dedicated API Preview alias `musicfinder-api-preview-20261217.vercel.app` now points to Preview deployment `dpl_4sj5DPsPbjyceGfkhx6aWwfiGUKF`. Frontend Preview pages use this dedicated alias rather than the branch alias, which is also attached to Production.
 
 ## Issues found and fixes pending deployment
 
@@ -33,12 +34,12 @@ Updated: 2026-12-17
 - Christmas + Podcasts UI contract: passed.
 - Inline JavaScript syntax: Home 8 scripts, Podcasts 1, Updates 1, Admin 2 — all passed.
 - `git diff --check`: passed; Git only reports normal LF→CRLF working-copy warnings.
+- API download fix is now live in Production: a bounded `Range: bytes=0-1023` request returned **206 Partial Content**, `Content-Type: audio/mpeg`, `Content-Disposition: attachment`, `Accept-Ranges: bytes`, `Content-Range: bytes 0-1023/21284673`, and exactly 1,024 downloaded bytes.
 
 ## Remaining release gates
 
-1. Commit and push the pending download/cache, shared CSS, and player markup fixes.
-2. Deploy API Production from the new commit and test the download route with `Range: bytes=0-1023`. Require HTTP 206, an audio content type, `Content-Disposition: attachment`, valid `Content-Range`, and no full-file download during the test.
-3. Deploy Web Production from the same commit.
+1. Commit and push the pending dedicated Preview API alias mapping for all frontend pages.
+2. Deploy Web Production from the latest commit.
 4. Re-run Chrome desktop + 390×844 mobile checks for Home, Podcasts, Updates and Admin sign-in. Compare Home and Podcasts search bar computed dimensions/radius.
 5. Confirm the Podcast player advances playback and exposes only the custom MusicFinder controls.
 6. Confirm the Admin sign-in panel and authenticated Admin tabs after a normal authorized login, if an authorized session is available. Do not bypass login or Vercel SSO.

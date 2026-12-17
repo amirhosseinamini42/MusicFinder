@@ -2532,7 +2532,7 @@ let currentUser = null; // Only a verified Supabase session can populate this va
 const currentHost = window.location.hostname;
 const isLocalDevelopment = currentHost === "localhost" || currentHost === "127.0.0.1";
 const isPreviewDeployment = currentHost.startsWith("musicfinder-web-git-") || (currentHost.startsWith("musicfinder-") && currentHost.endsWith("-music-finder.vercel.app"));
-const PREVIEW_API_BASE = "https://musicfinder-api-git-release-podcasts-smart-b56aba-music-finder.vercel.app";
+const PREVIEW_API_BASE = "https://musicfinder-api-preview-20261217.vercel.app";
 const API_BASE = isLocalDevelopment
         ? "http://127.0.0.1:8000"
         : isPreviewDeployment ? PREVIEW_API_BASE : "https://musicfinder-api.vercel.app";

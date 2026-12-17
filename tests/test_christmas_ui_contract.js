@@ -8,7 +8,7 @@ const admin = fs.readFileSync("frontend/admin.html", "utf8");
 const holiday = fs.readFileSync("frontend/holiday.css", "utf8");
 const slots = fs.readFileSync("frontend/assets/christmas/README-fa.md", "utf8");
 const api = fs.readFileSync("podcasts.py", "utf8");
-const previewApi = "https://musicfinder-api-git-release-podcasts-smart-b56aba-music-finder.vercel.app";
+const previewApi = "https://musicfinder-api-preview-20261217.vercel.app";
 
 assert.match(podcasts, /class="searchBox podcastSearch"/);
 assert.match(podcasts, /class="searchBtn"/);

@@ -62,6 +62,7 @@ The frontend accepts `count` and maps the Apple-derived fields above. Optional m
 `GET /podcasts/{collection_id}/episodes/download?episode_id=<episode-id>`
 
 - The browser sends the Apple collection ID and an episode ID already returned by the RSS route. It never submits an arbitrary audio URL.
+- The download route accepts the same episode-list limit (the frontend uses `50`) and first reuses the exact cached episode object returned to the browser on a warm API instance. If no cache entry is available, it resolves the feed again using the same limit before matching the episode ID.
 - The backend resolves the cached/validated RSS episode, validates its HTTPS audio URL again, and manually validates every redirect target against the public-address policy.
 - The upstream audio is streamed to the browser as an attachment; it is not buffered in memory. `Content-Disposition` supplies a safe filename and `Content-Type` is restricted to audio or generic binary media.
 - A single `Range` header is validated and forwarded upstream. `206`, `Content-Range`, `Content-Length`, and `Accept-Ranges` are forwarded where supplied so browsers can resume or request byte ranges.

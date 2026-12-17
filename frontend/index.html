@@ -6856,6 +6856,7 @@ function showTelegramPanel(query, copied) {
             const f = mk("mfMenuFav", "favorites", "navFav"), p = mk("mfMenuPl", "playlists", "navPl");
             const podcasts = document.createElement("a");
             podcasts.className = "menuItem"; podcasts.id = "mfMenuPodcasts"; podcasts.href = "/podcasts"; podcasts.dataset.t = "navPodcasts";
+            podcasts.textContent = document.documentElement.lang === "fa" ? "پادکست‌ها" : "Podcasts";
             after.after(f); f.after(p); p.after(podcasts);
         }
     }

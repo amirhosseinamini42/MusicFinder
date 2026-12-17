@@ -26,4 +26,14 @@
 ## Not yet completed
 
 - Existing uploaded tracks were not deleted; they remain untouched as requested.
-- At the time this note was updated, the changes had not yet been committed, pushed, or deployed.
+
+## Release record
+
+- Commit: `7f5981ed267d93168adb4a314d6cc23d659e37c1` (`feat(admin): require track covers and add audio replacement`).
+- Pushed to `release/podcasts-smart-player-clean-20261217`.
+- Frontend Production deployment: `dpl_8z7mAvdwiA1f6siL5S6KX553okTR` — READY.
+- API Production deployment: `dpl_2kt9XwkAQrRk5noaN3gtMEXBjyD4` — READY.
+- Production smoke checks: frontend home/admin panel and API root returned HTTP 200; unauthenticated `/admin/tracks` returned HTTP 401 as expected.
+- Deployed feature checks: admin HTML contains the required-cover label and **Change audio** control; API OpenAPI schema marks `TrackCreate.cover` as required.
+- Vercel runtime error scan for the first five minutes after deployment found no errors in either project.
+- The actual owner-authenticated audio replacement/upload flow still requires a manual browser test; it was not simulated with credentials.

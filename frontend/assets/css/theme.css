@@ -60,17 +60,18 @@ body::after {
     inset: 0;
     z-index: 0;
     pointer-events: none;
-    opacity: .19;
+    opacity: .23;
     background-image:
-        radial-gradient(1.5px 1.5px at 24px 32px, rgba(255, 244, 230, .78) 98%, transparent),
-        radial-gradient(1px 1px at 116px 94px, rgba(255, 244, 230, .62) 98%, transparent),
-        radial-gradient(1.2px 1.2px at 74px 168px, rgba(255, 244, 230, .58) 98%, transparent);
-    background-size: 190px 210px, 270px 290px, 330px 360px;
-    animation: mfSnowDrift 34s linear infinite;
+        radial-gradient(2px 2px at 24px 32px, rgba(255, 249, 241, .82) 98%, transparent),
+        radial-gradient(1.4px 1.4px at 116px 94px, rgba(255, 249, 241, .72) 98%, transparent),
+        radial-gradient(1.7px 1.7px at 74px 168px, rgba(255, 249, 241, .68) 98%, transparent),
+        radial-gradient(1px 1px at 168px 58px, rgba(255, 249, 241, .56) 98%, transparent);
+    background-size: 190px 210px, 270px 290px, 330px 360px, 240px 260px;
+    animation: mfSnowDrift 27s linear infinite;
 }
 @keyframes mfSnowDrift {
-    from { background-position: 0 -210px, 35px -290px, 80px -360px; }
-    to { background-position: 24px 0, 0 0, 0 0; }
+    from { background-position: 0 -210px, 35px -290px, 80px -360px, 18px -260px; }
+    to { background-position: 24px 0, 0 0, 0 0, 0 0; }
 }
 @media (prefers-reduced-motion: reduce) { body::after { animation: none !important; } }
 
@@ -399,11 +400,23 @@ body.updates-page::before {
 .mfRecommendMark .mf-icon { color: var(--mf-color-accent-primary); }
 
 
-/* MusicFinder winter identity: keep the original vinyl mark untouched; the seasonal hat belongs only to the M in the wordmark. */
+/* MusicFinder winter identity: keep the original vinyl mark untouched; animate the seasonal hat directly over the M. */
 .logoText, .brand .logoText { display:inline-flex; align-items:baseline; white-space:nowrap; color:var(--mf-color-text-primary); }
-.logoInitial { position:relative; display:inline-block; color:var(--mf-color-text-primary) !important; }
-html.mfSantaHatSeason .logoInitial::before { content:""; position:absolute; z-index:2; width:15px; height:10px; left:1px; top:-7px; background:#a83c36; clip-path:polygon(0 100%, 100% 100%, 79% 0, 48% 18%); transform:rotate(-18deg); transform-origin:bottom left; pointer-events:none; }
-html.mfSantaHatSeason .logoInitial::after { content:""; position:absolute; z-index:3; width:13px; height:3px; left:-1px; top:1px; border-radius:4px; background:#fff3e3; box-shadow:10px -7px 0 -0.5px #fff3e3; transform:rotate(-18deg); pointer-events:none; }
+.logoInitial { position:relative; display:inline-block; color:#e7f5ff !important; text-shadow:0 0 9px rgba(153,205,238,.34); }
+html.mfSantaHatSeason .logoInitial { animation:mfMHolidayGlow 9s ease-in-out infinite; }
+html.mfSantaHatSeason .logoInitial::before { content:""; position:absolute; z-index:2; width:16px; height:12px; left:0; top:-2px; border-radius:2px 3px 1px 1px; background:linear-gradient(145deg,#c95743,#8f2929); clip-path:polygon(0 100%, 100% 100%, 82% 0, 48% 17%); transform:translateY(-13px) rotate(-17deg); transform-origin:bottom left; opacity:0; pointer-events:none; animation:mfSantaHatDrop 9s cubic-bezier(.45,0,.2,1) infinite; }
+html.mfSantaHatSeason .logoInitial::after { content:""; position:absolute; z-index:3; width:15px; height:4px; left:-2px; top:6px; border-radius:5px; background:#fff5e8; box-shadow:12px -10px 0 -0.5px #fff5e8; transform:translateY(-13px) rotate(-17deg); opacity:0; pointer-events:none; animation:mfSantaHatBrim 9s cubic-bezier(.45,0,.2,1) infinite; }
+@keyframes mfSantaHatDrop { 0%,24% { opacity:0; transform:translateY(-13px) rotate(-17deg); } 31%,53% { opacity:1; transform:translateY(0) rotate(-17deg); } 61%,100% { opacity:0; transform:translateY(-13px) rotate(-17deg); } }
+@keyframes mfSantaHatBrim { 0%,24% { opacity:0; transform:translateY(-13px) rotate(-17deg); } 31%,53% { opacity:1; transform:translateY(0) rotate(-17deg); } 61%,100% { opacity:0; transform:translateY(-13px) rotate(-17deg); } }
+@keyframes mfMHolidayGlow { 0%,24%,61%,100% { color:#e7f5ff; text-shadow:0 0 9px rgba(153,205,238,.34); } 31%,53% { color:#f2a05f; text-shadow:0 0 10px rgba(242,132,67,.46),0 0 18px rgba(222,99,47,.2); } }
+
+/* Two quiet snowmen frame the hero without competing with the search controls. */
+.hero { position:relative; isolation:isolate; }
+.heroSnowman { position:absolute; z-index:-1; top:50%; width:clamp(54px,6.2vw,82px); opacity:.52; filter:drop-shadow(0 5px 16px rgba(0,0,0,.28)); pointer-events:none; transform:translateY(-50%); }
+.heroSnowman svg { display:block; width:100%; height:auto; }
+.heroSnowman--left { left:clamp(4px,3.8vw,48px); }
+.heroSnowman--right { right:clamp(4px,3.8vw,48px); }
+@media (max-width:700px) { .heroSnowman { width:42px; opacity:.34; top:auto; bottom:12px; } .heroSnowman--left { left:0; } .heroSnowman--right { right:0; } }
 
 /* Shared warm winter palette and restrained snowy-street backdrop. */
 html { background:var(--mf-color-bg-canvas); }
@@ -418,8 +431,9 @@ html.mfChristmasSeason body { background-image:linear-gradient(180deg,rgba(23,17
 .mfUpdatesIntro,.mfUpdatesToolbar { background:rgba(33,24,17,.78); }
 body.updates-page::before { background:radial-gradient(circle at 15% 12%,rgba(165,119,76,.12),transparent 31%),radial-gradient(circle at 86% 22%,rgba(125,75,47,.09),transparent 30%),radial-gradient(circle at 50% 100%,rgba(169,126,82,.06),transparent 35%); }
 @media (max-width:700px) { body { background-attachment:scroll; } }
+@media (prefers-reduced-motion:reduce) { html.mfSantaHatSeason .logoInitial,html.mfSantaHatSeason .logoInitial::before,html.mfSantaHatSeason .logoInitial::after { animation:none !important; } html.mfSantaHatSeason .logoInitial::before,html.mfSantaHatSeason .logoInitial::after { opacity:1; transform:none; } html.mfSantaHatSeason .logoInitial { color:#f2a05f !important; } }
 
-.logoInitial { color:var(--mf-color-text-primary) !important; opacity:1 !important; }
+.logoInitial { color:#e7f5ff !important; opacity:1 !important; }
 .logoText > span:last-child { color:var(--mf-color-accent-primary) !important; opacity:.9 !important; }
 .brand .logoText { color:var(--mf-color-text-primary); font-size:inherit; font-weight:inherit; letter-spacing:inherit; }
 .brand .logoText > span:last-child { color:var(--mf-color-accent-primary) !important; }

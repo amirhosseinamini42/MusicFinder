@@ -160,3 +160,30 @@ def test_search_focus_ring_uses_the_warm_winter_accent(page):
     instance.locator("#searchInput").focus()
     shadow = instance.locator("#musicSearchForm").evaluate("el => getComputedStyle(el).boxShadow")
     assert "199, 157, 107" in shadow
+
+
+def test_hero_snowmen_frame_the_search_and_brand_hat_is_animated(page):
+    instance, root = page
+    instance.goto(root + "/index.html", wait_until="domcontentloaded")
+    snowmen = instance.locator(".heroSnowman")
+    assert snowmen.count() == 2
+    assert snowmen.nth(0).get_attribute("aria-hidden") == "true"
+    assert snowmen.nth(1).get_attribute("aria-hidden") == "true"
+
+    left = snowmen.nth(0).bounding_box()
+    right = snowmen.nth(1).bounding_box()
+    search = instance.locator("#musicSearchForm").bounding_box()
+    assert left and right and search
+    assert left["x"] + left["width"] < search["x"]
+    assert right["x"] > search["x"] + search["width"]
+
+    logo_m = instance.locator(".logoInitial")
+    assert logo_m.evaluate("el => getComputedStyle(el).animationName") == "mfMHolidayGlow"
+    css = instance.locator('link[href="/assets/css/theme.css"]').evaluate(
+        "el => el.sheet.cssRules.length"
+    )
+    assert css > 0
+    theme = (FRONTEND / "assets" / "css" / "theme.css").read_text(encoding="utf-8")
+    assert "@keyframes mfSantaHatDrop" in theme
+    assert "@keyframes mfMHolidayGlow" in theme
+    assert "mfSnowDrift 27s linear infinite" in theme

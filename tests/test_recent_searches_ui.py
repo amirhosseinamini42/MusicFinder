@@ -61,7 +61,7 @@ def test_music_dropdown_opens_empty_filters_and_clears_only_music_history(page):
     assert panel.is_visible()
     assert "No recent searches yet" in panel.inner_text()
     focus_shadow = instance.locator("#musicSearchForm").evaluate("el => getComputedStyle(el).boxShadow")
-    assert "150, 190, 210" in focus_shadow
+    assert "199, 157, 107" in focus_shadow
     instance.evaluate("window.setLanguage('fa')")
     assert "جست‌وجوهای اخیر" in panel.inner_text()
     instance.evaluate("window.setLanguage('en')")

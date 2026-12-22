@@ -128,7 +128,7 @@ def test_shared_theme_assets_and_mobile_layout_on_secondary_pages(page, path):
 
 def test_persian_rtl_layout_keeps_search_and_navigation_inside_mobile_viewport(page):
     instance, root = page
-    instance.add_init_script("localStorage.setItem('musicFinderLang', 'fa')")
+    instance.add_init_script("localStorage.setItem('musicFinderLang', 'fa'); localStorage.setItem('musicFinderSearchHistory', JSON.stringify(['Arctic Monkeys', 'Taylor Swift']))")
     instance.set_viewport_size({"width": 390, "height": 844})
     for path in ["index.html", "podcasts.html", "updates.html"]:
         instance.goto(root + "/" + path, wait_until="domcontentloaded")
@@ -142,6 +142,13 @@ def test_persian_rtl_layout_keeps_search_and_navigation_inside_mobile_viewport(p
             assert instance.locator("#mfTasteArtistsTitle").inner_text() == "هنرمندانی که بیشتر کاوش کرده‌اید"
             assert instance.locator("#mfTastePersonalityIntro").inner_text() == "۱۰ آهنگ متفاوت گوش کنید تا MusicFinder نمایه موسیقی شما را بسازد."
             assert instance.locator("#musicTasteProgressLabel").inner_text() == "۰ / ۱۰"
+            assert instance.locator("#authArea .authSignOut").inner_text() == "ورود"
+            assert "Arctic Monkeys" in instance.locator("#recentSearchesTeaserPreview").inner_text()
+            instance.evaluate("MFLoginPanel.open('login')")
+            auth_dialog = instance.locator(".mf-auth-dialog")
+            assert auth_dialog.get_attribute("dir") == "rtl"
+            assert auth_dialog.locator('[data-mode="login"]').inner_text() == "ورود"
+            instance.locator(".mf-auth-close").click()
         if path == "updates.html":
             assert instance.locator("h1[data-i18n='title']").inner_text() == "همیشه یک قدم جلوتر."
             assert instance.title() == "تازه‌ها | MusicFinder"
@@ -162,23 +169,47 @@ def test_search_focus_ring_uses_the_warm_winter_accent(page):
     assert "199, 157, 107" in shadow
 
 
-def test_hero_snowmen_frame_the_search_and_brand_hat_is_animated(page):
+def test_admin_sign_in_is_persian_and_rtl_when_persian_is_selected(page):
+    instance, root = page
+    instance.add_init_script("localStorage.setItem('musicFinderLang', 'fa')")
+    instance.goto(root + "/admin.html", wait_until="domcontentloaded")
+    button = instance.locator("#adminSignIn")
+    button.wait_for(state="visible")
+    assert button.inner_text() == "ورود"
+    assert instance.locator("html").get_attribute("dir") == "rtl"
+    button.click()
+    dialog = instance.locator(".mf-auth-dialog")
+    dialog.wait_for(state="visible")
+    assert dialog.get_attribute("dir") == "rtl"
+    assert dialog.locator('[data-mode="login"]').inner_text() == "ورود"
+
+
+def test_snowman_is_background_art_recent_searches_entry_and_animated_brand_hat(page):
     instance, root = page
     instance.goto(root + "/index.html", wait_until="domcontentloaded")
-    snowmen = instance.locator(".heroSnowman")
-    assert snowmen.count() == 2
-    assert snowmen.nth(0).get_attribute("aria-hidden") == "true"
-    assert snowmen.nth(1).get_attribute("aria-hidden") == "true"
+    _assert_theme_loaded(instance)
+    assert instance.locator(".heroSnowman").count() == 0
+    assert "winter-street.svg" in instance.evaluate("getComputedStyle(document.body).backgroundImage")
+    winter_art = (FRONTEND / "assets" / "images" / "winter-street.svg").read_text(encoding="utf-8")
+    assert "Background-only snowman" in winter_art
+    assert '<g transform="translate(205 610) scale(.92)"' in winter_art
 
-    left = snowmen.nth(0).bounding_box()
-    right = snowmen.nth(1).bounding_box()
-    search = instance.locator("#musicSearchForm").bounding_box()
-    assert left and right and search
-    assert left["x"] + left["width"] < search["x"]
-    assert right["x"] > search["x"] + search["width"]
+    teaser = instance.locator(".recentSearchesTeaserLink")
+    assert teaser.get_attribute("href") == "#history"
+    assert instance.locator("#history .sectionTitle").inner_text() == "Recent Searches"
+    instance.locator(".recentSearchesTeaser").hover()
+    assert "is-expanded" in (instance.locator(".recentSearchesTeaser").get_attribute("class") or "")
+    instance.wait_for_function(
+        "getComputedStyle(document.getElementById('recentSearchesTeaserPreview')).maxHeight !== '0px'"
+    )
+    assert instance.locator("#recentSearchesTeaserPreview").evaluate(
+        "el => getComputedStyle(el).maxHeight"
+    ) != "0px"
 
     logo_m = instance.locator(".logoInitial")
     assert logo_m.evaluate("el => getComputedStyle(el).animationName") == "mfMHolidayGlow"
+    warm_color = logo_m.evaluate("el => { el.style.animationDelay = '-3s'; return getComputedStyle(el).color; }")
+    assert warm_color == "rgb(242, 160, 95)"
     css = instance.locator('link[href="/assets/css/theme.css"]').evaluate(
         "el => el.sheet.cssRules.length"
     )
@@ -186,4 +217,5 @@ def test_hero_snowmen_frame_the_search_and_brand_hat_is_animated(page):
     theme = (FRONTEND / "assets" / "css" / "theme.css").read_text(encoding="utf-8")
     assert "@keyframes mfSantaHatDrop" in theme
     assert "@keyframes mfMHolidayGlow" in theme
-    assert "mfSnowDrift 27s linear infinite" in theme
+    assert "mfSnowDrift 32s linear infinite" in theme
+    assert "radial-gradient(circle" in theme

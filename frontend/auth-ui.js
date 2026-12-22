@@ -13,7 +13,7 @@
         catch { /* Private browsing/storage restrictions must not block authentication. */ }
     }
     const isAdminPage = () => /(?:^|\/)(?:admin(?:\.html)?|adminpanel)(?:\/|$)/i.test(w.location.pathname);
-    const isFa = () => d.documentElement.lang === "fa" || (isAdminPage() && (() => { try { return w.localStorage.getItem("musicFinderLang") === "fa"; } catch { return false; } })());
+    const isFa = () => d.documentElement.lang === "fa" || (() => { try { return w.localStorage.getItem("musicFinderLang") === "fa"; } catch { return false; } })();
     const tr = (en, fa) => isFa() ? fa : en;
     const brandLogo = "/favicon.svg";
     const faCopy = {

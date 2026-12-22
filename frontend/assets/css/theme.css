@@ -60,18 +60,18 @@ body::after {
     inset: 0;
     z-index: 0;
     pointer-events: none;
-    opacity: .23;
+    opacity: .19;
     background-image:
-        radial-gradient(2px 2px at 24px 32px, rgba(255, 249, 241, .82) 98%, transparent),
-        radial-gradient(1.4px 1.4px at 116px 94px, rgba(255, 249, 241, .72) 98%, transparent),
-        radial-gradient(1.7px 1.7px at 74px 168px, rgba(255, 249, 241, .68) 98%, transparent),
-        radial-gradient(1px 1px at 168px 58px, rgba(255, 249, 241, .56) 98%, transparent);
+        radial-gradient(circle 1.1px at 24px 32px, rgba(255, 249, 241, .78) 98%, transparent),
+        radial-gradient(circle 1.5px at 116px 94px, rgba(255, 249, 241, .68) 98%, transparent),
+        radial-gradient(circle 2px at 74px 168px, rgba(255, 249, 241, .62) 98%, transparent),
+        radial-gradient(circle .8px at 168px 58px, rgba(255, 249, 241, .54) 98%, transparent);
     background-size: 190px 210px, 270px 290px, 330px 360px, 240px 260px;
-    animation: mfSnowDrift 27s linear infinite;
+    animation: mfSnowDrift 32s linear infinite;
 }
 @keyframes mfSnowDrift {
-    from { background-position: 0 -210px, 35px -290px, 80px -360px, 18px -260px; }
-    to { background-position: 24px 0, 0 0, 0 0, 0 0; }
+    from { background-position: 24px -210px, 116px -290px, 74px -360px, 168px -260px; }
+    to { background-position: 38px 0, 96px 0, 92px 0, 154px 0; }
 }
 @media (prefers-reduced-motion: reduce) { body::after { animation: none !important; } }
 
@@ -402,21 +402,13 @@ body.updates-page::before {
 
 /* MusicFinder winter identity: keep the original vinyl mark untouched; animate the seasonal hat directly over the M. */
 .logoText, .brand .logoText { display:inline-flex; align-items:baseline; white-space:nowrap; color:var(--mf-color-text-primary); }
-.logoInitial { position:relative; display:inline-block; color:#e7f5ff !important; text-shadow:0 0 9px rgba(153,205,238,.34); }
+.logoInitial { position:relative; display:inline-block; color:#e7f5ff; text-shadow:0 0 9px rgba(153,205,238,.34); }
 html.mfSantaHatSeason .logoInitial { animation:mfMHolidayGlow 9s ease-in-out infinite; }
-html.mfSantaHatSeason .logoInitial::before { content:""; position:absolute; z-index:2; width:16px; height:12px; left:0; top:-2px; border-radius:2px 3px 1px 1px; background:linear-gradient(145deg,#c95743,#8f2929); clip-path:polygon(0 100%, 100% 100%, 82% 0, 48% 17%); transform:translateY(-13px) rotate(-17deg); transform-origin:bottom left; opacity:0; pointer-events:none; animation:mfSantaHatDrop 9s cubic-bezier(.45,0,.2,1) infinite; }
-html.mfSantaHatSeason .logoInitial::after { content:""; position:absolute; z-index:3; width:15px; height:4px; left:-2px; top:6px; border-radius:5px; background:#fff5e8; box-shadow:12px -10px 0 -0.5px #fff5e8; transform:translateY(-13px) rotate(-17deg); opacity:0; pointer-events:none; animation:mfSantaHatBrim 9s cubic-bezier(.45,0,.2,1) infinite; }
-@keyframes mfSantaHatDrop { 0%,24% { opacity:0; transform:translateY(-13px) rotate(-17deg); } 31%,53% { opacity:1; transform:translateY(0) rotate(-17deg); } 61%,100% { opacity:0; transform:translateY(-13px) rotate(-17deg); } }
-@keyframes mfSantaHatBrim { 0%,24% { opacity:0; transform:translateY(-13px) rotate(-17deg); } 31%,53% { opacity:1; transform:translateY(0) rotate(-17deg); } 61%,100% { opacity:0; transform:translateY(-13px) rotate(-17deg); } }
-@keyframes mfMHolidayGlow { 0%,24%,61%,100% { color:#e7f5ff; text-shadow:0 0 9px rgba(153,205,238,.34); } 31%,53% { color:#f2a05f; text-shadow:0 0 10px rgba(242,132,67,.46),0 0 18px rgba(222,99,47,.2); } }
-
-/* Two quiet snowmen frame the hero without competing with the search controls. */
-.hero { position:relative; isolation:isolate; }
-.heroSnowman { position:absolute; z-index:-1; top:50%; width:clamp(54px,6.2vw,82px); opacity:.52; filter:drop-shadow(0 5px 16px rgba(0,0,0,.28)); pointer-events:none; transform:translateY(-50%); }
-.heroSnowman svg { display:block; width:100%; height:auto; }
-.heroSnowman--left { left:clamp(4px,3.8vw,48px); }
-.heroSnowman--right { right:clamp(4px,3.8vw,48px); }
-@media (max-width:700px) { .heroSnowman { width:42px; opacity:.34; top:auto; bottom:12px; } .heroSnowman--left { left:0; } .heroSnowman--right { right:0; } }
+html.mfSantaHatSeason .logoInitial::before { content:""; position:absolute; z-index:2; width:17px; height:15px; left:1px; top:-10px; border-radius:10px 10px 3px 3px; background:linear-gradient(145deg,#d86b55 0%,#b63d32 72%,#8f2929 100%); clip-path:polygon(4% 100%, 95% 100%, 83% 30%, 72% 8%, 54% 0, 43% 17%, 34% 55%); transform:translateY(-17px) rotate(-9deg); transform-origin:bottom left; opacity:0; pointer-events:none; animation:mfSantaHatDrop 9s cubic-bezier(.32,.08,.2,1) infinite; filter:drop-shadow(0 1px 1px rgba(0,0,0,.18)); }
+html.mfSantaHatSeason .logoInitial::after { content:""; position:absolute; z-index:3; width:17px; height:4px; left:-1px; top:1px; border-radius:999px; background:#fff5e8; box-shadow:13px -12px 0 -0.2px #fff5e8; transform:translateY(-17px) rotate(-9deg); transform-origin:bottom left; opacity:0; pointer-events:none; animation:mfSantaHatBrim 9s cubic-bezier(.32,.08,.2,1) infinite; }
+@keyframes mfSantaHatDrop { 0%,20% { opacity:0; transform:translateY(-17px) rotate(-9deg); } 25% { opacity:1; transform:translateY(-13px) rotate(-5deg); } 31%,52% { opacity:1; transform:translateY(0) rotate(0); } 59% { opacity:1; transform:translateY(-3px) rotate(2deg); } 66%,100% { opacity:0; transform:translateY(-19px) rotate(8deg); } }
+@keyframes mfSantaHatBrim { 0%,20% { opacity:0; transform:translateY(-17px) rotate(-9deg); } 25% { opacity:1; transform:translateY(-13px) rotate(-5deg); } 31%,52% { opacity:1; transform:translateY(0) rotate(0); } 59% { opacity:1; transform:translateY(-3px) rotate(2deg); } 66%,100% { opacity:0; transform:translateY(-19px) rotate(8deg); } }
+@keyframes mfMHolidayGlow { 0%,20%,66%,100% { color:#e7f5ff; text-shadow:0 0 9px rgba(153,205,238,.34); } 25% { color:#dcecf2; text-shadow:0 0 8px rgba(153,205,238,.3); } 31%,52% { color:#f2a05f; text-shadow:0 0 10px rgba(242,132,67,.46),0 0 18px rgba(222,99,47,.2); } 59% { color:#f0c08e; text-shadow:0 0 9px rgba(242,160,95,.3); } }
 
 /* Shared warm winter palette and restrained snowy-street backdrop. */
 html { background:var(--mf-color-bg-canvas); }
@@ -431,10 +423,26 @@ html.mfChristmasSeason body { background-image:linear-gradient(180deg,rgba(23,17
 .mfUpdatesIntro,.mfUpdatesToolbar { background:rgba(33,24,17,.78); }
 body.updates-page::before { background:radial-gradient(circle at 15% 12%,rgba(165,119,76,.12),transparent 31%),radial-gradient(circle at 86% 22%,rgba(125,75,47,.09),transparent 30%),radial-gradient(circle at 50% 100%,rgba(169,126,82,.06),transparent 35%); }
 @media (max-width:700px) { body { background-attachment:scroll; } }
-@media (prefers-reduced-motion:reduce) { html.mfSantaHatSeason .logoInitial,html.mfSantaHatSeason .logoInitial::before,html.mfSantaHatSeason .logoInitial::after { animation:none !important; } html.mfSantaHatSeason .logoInitial::before,html.mfSantaHatSeason .logoInitial::after { opacity:1; transform:none; } html.mfSantaHatSeason .logoInitial { color:#f2a05f !important; } }
+@media (prefers-reduced-motion:reduce) { html.mfSantaHatSeason .logoInitial,html.mfSantaHatSeason .logoInitial::before,html.mfSantaHatSeason .logoInitial::after { animation:none !important; } html.mfSantaHatSeason .logoInitial::before,html.mfSantaHatSeason .logoInitial::after { opacity:1; transform:none; } html.mfSantaHatSeason .logoInitial { color:#e7f5ff !important; } }
 
-.logoInitial { color:#e7f5ff !important; opacity:1 !important; }
+.logoInitial { color:#e7f5ff; opacity:1 !important; }
 .logoText > span:last-child { color:var(--mf-color-accent-primary) !important; opacity:.9 !important; }
 .brand .logoText { color:var(--mf-color-text-primary); font-size:inherit; font-weight:inherit; letter-spacing:inherit; }
 .brand .logoText > span:last-child { color:var(--mf-color-accent-primary) !important; }
 html.mfChristmasSeason body::after { opacity:.24; }
+
+/* A compact homepage entry previews the separate Recently Searches section. */
+.recentSearchesTeaser { width:min(680px,calc(100% - 32px)); margin:18px auto 28px; position:relative; z-index:2; }
+.recentSearchesTeaserLink { display:block; padding:13px 17px; border:1px solid rgba(215,183,141,.18); border-radius:16px; color:var(--mf-color-text-primary); text-decoration:none; background:rgba(33,24,17,.76); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); transition:border-color .2s ease,background .2s ease,transform .2s ease,box-shadow .2s ease; }
+.recentSearchesTeaserLink:hover,.recentSearchesTeaserLink:focus-visible { border-color:rgba(215,183,141,.42); background:rgba(53,38,27,.94); transform:translateY(-2px); box-shadow:0 12px 30px rgba(0,0,0,.2); }
+.recentSearchesTeaserHeading { display:flex; align-items:center; gap:10px; font-size:13px; font-weight:650; }
+.recentSearchesTeaserIcon { display:grid; width:27px; height:27px; place-items:center; border-radius:9px; color:var(--mf-color-accent-primary); background:rgba(215,183,141,.1); font-size:19px; }
+.recentSearchesTeaserArrow { margin-inline-start:auto; color:var(--mf-color-accent-primary); transition:transform .2s ease; }
+.recentSearchesTeaserLink:hover .recentSearchesTeaserArrow,.recentSearchesTeaserLink:focus-visible .recentSearchesTeaserArrow { transform:translate(2px,-2px); }
+.recentSearchesTeaserPreview { display:block; max-height:0; overflow:hidden; color:var(--mf-color-text-secondary); font-size:11px; line-height:1.8; opacity:0; transition:max-height .24s ease,opacity .2s ease,margin .2s ease; }
+.recentSearchesTeaser.is-expanded .recentSearchesTeaserPreview,.recentSearchesTeaser:focus-within .recentSearchesTeaserPreview { max-height:90px; margin-top:8px; opacity:.9; }
+.recentSearchesTeaserLink:focus-visible { outline-offset:4px; }
+html[dir="rtl"] .recentSearchesTeaserArrow { transform:scaleX(-1); }
+html[dir="rtl"] .recentSearchesTeaserLink:hover .recentSearchesTeaserArrow,html[dir="rtl"] .recentSearchesTeaserLink:focus-visible .recentSearchesTeaserArrow { transform:scaleX(-1) translate(2px,-2px); }
+@media (max-width:700px) { .recentSearchesTeaser { margin:12px auto 22px; } .recentSearchesTeaserLink { padding:11px 13px; } }
+@media (prefers-reduced-motion:reduce) { .recentSearchesTeaserLink,.recentSearchesTeaserArrow,.recentSearchesTeaserPreview { transition:none !important; } }

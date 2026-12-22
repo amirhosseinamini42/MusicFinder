@@ -121,7 +121,7 @@ def test_empty_and_error_states_are_recoverable(page):
     page.route("http://127.0.0.1:8000/podcasts/search**", handle)
     page.locator("#query").fill("no matching show")
     page.locator("#searchButton").click()
-    assert page.locator("#results").get_by_text("No podcasts found").is_visible()
+    page.locator("#results").get_by_text("No podcasts found").wait_for(state="visible")
 
     mode["error"] = True
     page.locator("#query").fill("temporary failure")

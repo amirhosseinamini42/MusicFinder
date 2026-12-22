@@ -238,16 +238,31 @@ async function api(path, opts = {}) {
     return result.data;
 }
 
+function isAdminPersian() {
+    if (document.documentElement.lang === "fa") return true;
+    try { return localStorage.getItem("musicFinderLang") === "fa"; }
+    catch { return false; }
+}
+
+function syncAdminLocale() {
+    const fa = isAdminPersian();
+    document.documentElement.lang = fa ? "fa" : "en";
+    document.documentElement.dir = fa ? "rtl" : "ltr";
+    return fa;
+}
+
 function renderSignIn(note_) {
+    const fa = syncAdminLocale();
     $("#who").innerHTML = "";
-    $("#app").innerHTML = `<div class="center"><h1>Administration</h1>
-        <p class="muted">Sign in with your MusicFinder account. Administrator access is checked by the server for every action.</p>
+    $("#app").innerHTML = `<div class="center"><h1>${fa ? "مدیریت" : "Administration"}</h1>
+        <p class="muted">${fa ? "با حساب MusicFinder وارد شوید. دسترسی مدیر برای هر عملیات توسط سرور بررسی می‌شود." : "Sign in with your MusicFinder account. Administrator access is checked by the server for every action."}</p>
         ${note_ ? `<div class="msg err">${esc(note_)}</div>` : ""}
-        <button class="btn primary" id="adminSignIn" type="button">Sign in</button></div>`;
+        <button class="btn primary" id="adminSignIn" type="button">${fa ? "ورود" : "Sign in"}</button></div>`;
     $("#adminSignIn").onclick = () => MFLoginPanel.open("login");
 }
 
 async function boot() {
+    syncAdminLocale();
     try {
         me = await api("/admin/me");
     } catch (e) {
@@ -255,7 +270,8 @@ async function boot() {
         idToken = null;
         return renderSignIn(msgFor(e.code));
     }
-    $("#who").innerHTML = `<span class="badge">${me.role === "owner" ? "OWNER" : "ADMIN"}</span><b>${esc(me.email)}</b><button class="btn sm" id="out">Sign out</button>`;
+    const fa = isAdminPersian();
+    $("#who").innerHTML = `<span class="badge">${me.role === "owner" ? "OWNER" : "ADMIN"}</span><b>${esc(me.email)}</b><button class="btn sm" id="out">${fa ? "خروج" : "Sign out"}</button>`;
     $("#out").onclick = async () => {
         idToken = null; me = null; pending = null; createRequestId = null; navStack = []; tab = "dashboard"; tracksFilter = "";
         reauthWait = null; $("#reauthHost").innerHTML = ""; closeDlg();

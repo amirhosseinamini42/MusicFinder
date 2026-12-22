@@ -2566,31 +2566,6 @@ html[lang="fa"] .mfMaintenanceCard { text-align:center; }
 
 <section class="hero" id="home">
 
-    <span class="heroSnowman heroSnowman--left" aria-hidden="true">
-        <svg viewBox="0 0 84 124" focusable="false">
-            <path d="M14 66 2 58M70 66l12-8" stroke="#8f7057" stroke-width="3.5" stroke-linecap="round"/>
-            <circle cx="42" cy="31" r="18" fill="#e9e5dc" stroke="#b9aa98" stroke-width="1.5"/>
-            <circle cx="42" cy="78" r="29" fill="#eee9df" stroke="#b9aa98" stroke-width="1.5"/>
-            <path d="M31 29h.5M51 29h.5" stroke="#39281e" stroke-width="4" stroke-linecap="round"/>
-            <path d="m42 34 14 4-14 3" fill="#c77c42"/>
-            <path d="M29 49q13 8 26 0l-2 8q-12 7-22 0Z" fill="#a94c37"/>
-            <circle cx="33" cy="75" r="2.3" fill="#786451"/><circle cx="42" cy="84" r="2.3" fill="#786451"/><circle cx="51" cy="75" r="2.3" fill="#786451"/>
-            <path d="M29 13h26l-4-9H34Z" fill="#a83c36"/><path d="M29 13h26v5H29Z" fill="#fff2e4"/><circle cx="49" cy="3.5" r="4" fill="#fff2e4"/>
-        </svg>
-    </span>
-    <span class="heroSnowman heroSnowman--right" aria-hidden="true">
-        <svg viewBox="0 0 84 124" focusable="false">
-            <path d="M14 66 2 58M70 66l12-8" stroke="#8f7057" stroke-width="3.5" stroke-linecap="round"/>
-            <circle cx="42" cy="31" r="18" fill="#e9e5dc" stroke="#b9aa98" stroke-width="1.5"/>
-            <circle cx="42" cy="78" r="29" fill="#eee9df" stroke="#b9aa98" stroke-width="1.5"/>
-            <path d="M31 29h.5M51 29h.5" stroke="#39281e" stroke-width="4" stroke-linecap="round"/>
-            <path d="m42 34 14 4-14 3" fill="#c77c42"/>
-            <path d="M29 49q13 8 26 0l-2 8q-12 7-22 0Z" fill="#a94c37"/>
-            <circle cx="33" cy="75" r="2.3" fill="#786451"/><circle cx="42" cy="84" r="2.3" fill="#786451"/><circle cx="51" cy="75" r="2.3" fill="#786451"/>
-            <path d="M29 13h26l-4-9H34Z" fill="#a83c36"/><path d="M29 13h26v5H29Z" fill="#fff2e4"/><circle cx="49" cy="3.5" r="4" fill="#fff2e4"/>
-        </svg>
-    </span>
-
     <h1>MusicFinder</h1>
 
     <p>
@@ -2622,6 +2597,17 @@ html[lang="fa"] .mfMaintenanceCard { text-align:center; }
 
     </form>
 
+</section>
+
+<section class="recentSearchesTeaser" aria-labelledby="recentSearchesTeaserTitle">
+    <a class="recentSearchesTeaserLink" href="#history" aria-label="Open Recent Searches section">
+        <span class="recentSearchesTeaserHeading">
+            <span class="recentSearchesTeaserIcon" aria-hidden="true">↺</span>
+            <span id="recentSearchesTeaserTitle">Recent Searches</span>
+            <span class="recentSearchesTeaserArrow" aria-hidden="true">↗</span>
+        </span>
+        <span class="recentSearchesTeaserPreview" id="recentSearchesTeaserPreview" aria-hidden="true">Your recent searches will appear here.</span>
+    </a>
 </section>
 
 <section class="section" id="resultsSection" style="display:none;">
@@ -2765,7 +2751,7 @@ html[lang="fa"] .mfMaintenanceCard { text-align:center; }
     <div class="sectionHeader">
 
         <div>
-            <h2 class="sectionTitle">Search History</h2>
+            <h2 class="sectionTitle">Recent Searches</h2>
             <p class="sectionSubtitle">
                 Your recent searches on MusicFinder.
             </p>
@@ -3179,6 +3165,7 @@ function renderHistory() {
         `;
 
         renderRecentSearchDropdown();
+        renderRecentlySearchesTeaser();
 
         return;
 
@@ -3196,7 +3183,36 @@ function renderHistory() {
         .join("");
 
     renderRecentSearchDropdown();
+    renderRecentlySearchesTeaser();
 
+}
+
+function renderRecentlySearchesTeaser() {
+    const preview = document.getElementById("recentSearchesTeaserPreview");
+    const title = document.getElementById("recentSearchesTeaserTitle");
+    if (!preview || !title) return;
+    const isFa = document.documentElement.lang === "fa" || (() => { try { return localStorage.getItem("musicFinderLang") === "fa"; } catch { return false; } })();
+    title.textContent = isFa ? "جستجوهای اخیر" : "Recent Searches";
+    const link = preview.closest("a");
+    if (link) link.setAttribute("aria-label", isFa ? "رفتن به بخش جستجوهای اخیر" : "Open Recent Searches section");
+    const recent = getHistory().slice(0, 3);
+    preview.textContent = recent.length
+        ? recent.map(query => String(query).slice(0, 54)).join("  ·  ")
+        : (isFa ? "جستجوهای اخیر شما اینجا نمایش داده می‌شوند." : "Your recent searches will appear here.");
+}
+
+new MutationObserver(renderRecentlySearchesTeaser).observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ["lang", "dir"]
+});
+const recentSearchesTeaser = document.querySelector(".recentSearchesTeaser");
+if (recentSearchesTeaser) {
+    recentSearchesTeaser.addEventListener("pointerenter", () => recentSearchesTeaser.classList.add("is-expanded"));
+    recentSearchesTeaser.addEventListener("pointerleave", () => recentSearchesTeaser.classList.remove("is-expanded"));
+    recentSearchesTeaser.addEventListener("focusin", () => recentSearchesTeaser.classList.add("is-expanded"));
+    recentSearchesTeaser.addEventListener("focusout", event => {
+        if (!recentSearchesTeaser.contains(event.relatedTarget)) recentSearchesTeaser.classList.remove("is-expanded");
+    });
 }
 
 
@@ -6973,16 +6989,22 @@ function handleEmailConfirmation(session) {
 function renderAuth() {
     const area = document.getElementById("authArea");
     if (!area) return;
+    const isFa = document.documentElement.lang === "fa" || (() => { try { return localStorage.getItem("musicFinderLang") === "fa"; } catch { return false; } })();
     if (!currentUser) {
-        area.innerHTML = `<button class="authSignOut" type="button" onclick="MFLoginPanel.open('login')">Sign in</button>`;
+        area.innerHTML = `<button class="authSignOut" type="button" onclick="MFLoginPanel.open('login')">${isFa ? "ورود" : "Sign in"}</button>`;
         return;
     }
     const firstName = (currentUser.name || "").split(" ")[0];
     area.innerHTML = `<button class="authUser" type="button" onclick="MFLoginPanel.open('profile', currentUser)" aria-label="Open account profile">
         ${currentUser.picture ? `<img class="authAvatar" src="${escapeHtml(currentUser.picture)}" alt="" referrerpolicy="no-referrer">` : ""}
         <span class="authName">${escapeHtml(firstName)}</span></button>
-        <button class="authSignOut" type="button" onclick="signOutUser()">Sign out</button>`;
+        <button class="authSignOut" type="button" onclick="signOutUser()">${isFa ? "خروج" : "Sign out"}</button>`;
 }
+
+new MutationObserver(renderAuth).observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ["lang", "dir"]
+});
 
 async function initAccountAuth() {
     try {
@@ -7079,7 +7101,7 @@ function showTelegramPanel(query, copied) {
 (function () {
     const KEY = "musicFinderLang";
     const FA = window.MF_FA = {
-        "Home":"خانه","Search":"جستجو","For You":"برای شما","Your Music Taste":"سلیقه موسیقی شما","Updates":"تازه‌ها",
+        "Home":"خانه","Search":"جستجو","For You":"برای شما","Your Music Taste":"سلیقه موسیقی شما","Updates":"تازه‌ها","Recent Searches":"جستجوهای اخیر",
         "Quick access":"دسترسی سریع","Open quick access":"باز کردن دسترسی سریع","Close quick access":"بستن دسترسی سریع",
         "Search History":"تاریخچه جستجو","Artists":"هنرمندان","About MusicFinder":"درباره MusicFinder","Profile":"حساب کاربری",
         "navProfile":"حساب کاربری",

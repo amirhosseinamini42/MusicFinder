@@ -8,34 +8,44 @@ const root = path.resolve(__dirname, "..");
 const source = fs.readFileSync(path.join(root, "frontend/assets/js/core/seasonal-brand.js"), "utf8");
 
 function loadBrand() {
-    const images = [{ src: "/old.svg", getAttribute(name) { return name === "src" ? this.src : null; }, setAttribute(name, value) { if (name === "src") this.src = value; } }];
-    const icons = [{ href: "/favicon.svg", getAttribute(name) { return name === "href" ? this.href : null; }, setAttribute(name, value) { if (name === "href") this.href = value; } }];
+    const classes = new Set();
+    const initial = [{ attributes: {}, setAttribute(name, value) { this.attributes[name] = value; } }];
+    const images = [{ src: "/favicon-192x192.png", setAttribute(name, value) { if (name === "src") this.src = value; } }];
+    const icons = [{ href: "/favicon.svg", setAttribute(name, value) { if (name === "href") this.href = value; } }];
     const document = {
         hidden: false,
-        querySelectorAll(selector) { return selector === "[data-mf-seasonal-logo]" ? images : selector === 'link[rel~="icon"]' ? icons : []; },
+        documentElement: { classList: { toggle(name, active) { if (active) classes.add(name); else classes.delete(name); } } },
+        querySelectorAll(selector) {
+            if (selector === ".logoInitial") return initial;
+            if (selector === "[data-mf-seasonal-logo]") return images;
+            if (selector === 'link[rel~="icon"]') return icons;
+            return [];
+        },
         addEventListener() {}
     };
     const window = { setTimeout() { return 1; } };
-    vm.runInNewContext(source, { window, document, Date, Object });
-    return { brand: window.MFSeasonalBrand, images, icons };
+    class FixedDate extends Date {
+        constructor(...args) { super(...(args.length ? args : [2026, 11, 22, 12, 0, 0])); }
+    }
+    vm.runInNewContext(source, { window, document, Date: FixedDate, Object });
+    return { brand: window.MFSeasonalBrand, classes, initial, images, icons };
 }
 
-test("Santa hat logo remains active through January 2, 2027 in local time", () => {
+test("the seasonal Santa hat is limited to the winter holiday window", () => {
     const { brand } = loadBrand();
-    assert.equal(brand.logoUrlForDate(new Date(2027, 0, 2, 23, 59, 59)), "/assets/musicfinder-mark.svg");
+    assert.equal(brand.isWinterHoliday(new Date(2026, 11, 22, 12)), true);
+    assert.equal(brand.isWinterHoliday(new Date(2027, 0, 1, 23, 59, 59)), true);
+    assert.equal(brand.isWinterHoliday(new Date(2027, 0, 2, 0, 0, 0)), false);
 });
 
-test("navy scarf logo starts at local midnight on January 3, 2027", () => {
-    const { brand } = loadBrand();
-    assert.equal(brand.logoUrlForDate(new Date(2027, 0, 3, 0, 0, 0)), "/assets/musicfinder-mark-scarf.svg");
-    assert.equal(brand.logoUrlForDate(new Date(2027, 0, 3, 12, 0, 0)), "/assets/musicfinder-mark-scarf.svg");
-});
-
-test("brand apply updates in-app marks and browser favicon together", () => {
-    const { brand, images, icons } = loadBrand();
+test("brand apply decorates only the M and never replaces the logo or favicon", () => {
+    const { brand, classes, initial, images, icons } = loadBrand();
     brand.apply();
-    assert.equal(images[0].src, brand.logoUrl());
-    assert.equal(icons[0].href, brand.logoUrl());
+    assert.equal(classes.has("mfSantaHatSeason"), true);
+    assert.equal(initial[0].attributes["data-seasonal-decoration"], "santa-hat");
+    assert.equal(Object.keys(initial[0].attributes).length, 1);
+    assert.equal(images[0].src, "/favicon-192x192.png");
+    assert.equal(icons[0].href, "/favicon.svg");
 });
 
 test("all primary pages load the shared winter tokens and seasonal brand controller", () => {
@@ -52,6 +62,18 @@ test("shared winter theme exposes the semantic palette and reduced-motion fallba
         assert.ok(css.includes(token), `missing design token ${token}`);
     }
     assert.match(css, /prefers-reduced-motion:\s*reduce/);
+    assert.match(css, /#17110d/);
+    assert.match(css, /winter-street\.svg/);
+    assert.match(css, /\.logoInitial::before/);
+});
+
+test("all primary pages keep the original vinyl logo asset and place the hat on the M", () => {
+    for (const page of ["index.html", "podcasts.html", "updates.html", "admin.html"]) {
+        const html = fs.readFileSync(path.join(root, "frontend", page), "utf8");
+        assert.match(html, /src="\/favicon-192x192\.png"/);
+        assert.match(html, /class="logoInitial">M<\/span>/);
+        assert.doesNotMatch(html, /data-mf-seasonal-logo/);
+    }
 });
 
 test("shared SVG sprite includes the icons used by navigation and results", () => {

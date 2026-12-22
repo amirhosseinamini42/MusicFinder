@@ -11,7 +11,7 @@
 <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
-<meta name="theme-color" content="#0b111a">
+<meta name="theme-color" content="#17110d">
 
 <title>MusicFinder</title>
 <meta name="description" content="Discover music, explore artists, and find your next favorite song.">
@@ -1821,7 +1821,7 @@ footer {
     letter-spacing: 0;
 }
 
-.logoText span { color: #c8d8ff; opacity: .82; }
+.logoText > span:last-child { color: #d7b78d; opacity: .88; }
 
 /* Telegram download hand-off panel */
 .tgPanel {
@@ -2463,8 +2463,8 @@ html[lang="fa"] .mfMaintenanceCard { text-align:center; }
 <nav class="navbar">
 
     <div class="logo">
-<img class="siteLogoMark" data-mf-seasonal-logo src="/assets/musicfinder-mark.svg" alt="" width="31" height="31" decoding="async">
-        <span class="logoText">Music<span>Finder</span></span>
+<img class="siteLogoMark" src="/favicon-192x192.png" alt="" width="31" height="31" decoding="async">
+        <span class="logoText"><span class="logoInitial">M</span>usic<span>Finder</span></span>
     </div>
 
     <div class="quickAccessDesktop" aria-label="Quick access">
@@ -2649,13 +2649,13 @@ html[lang="fa"] .mfMaintenanceCard { text-align:center; }
     <div class="sectionHeader">
 
         <div>
-            <h2 class="sectionTitle">Your Music Taste</h2>
-            <p class="sectionSubtitle">
+            <h2 class="sectionTitle" id="mfTasteTitle">Your Music Taste</h2>
+            <p class="sectionSubtitle" id="mfTasteSubtitle">
                 MusicFinder remembers what you interact with.
             </p>
         </div>
 
-        <button class="smallBtn" onclick="clearTaste()">
+        <button class="smallBtn" id="mfTasteClear" onclick="clearTaste()">
             Clear Taste
         </button>
 
@@ -2665,7 +2665,7 @@ html[lang="fa"] .mfMaintenanceCard { text-align:center; }
 
         <div class="tasteBox glass">
 
-            <h3><svg class="mf-icon" aria-hidden="true"><use href="/assets/icons.svg#music"></use></svg><span>Most Explored Songs</span></h3>
+            <h3><svg class="mf-icon" aria-hidden="true"><use href="/assets/icons.svg#music"></use></svg><span id="mfTasteSongsTitle">Most Explored Songs</span></h3>
 
             <div class="tasteList" id="topTracks"></div>
 
@@ -2673,7 +2673,7 @@ html[lang="fa"] .mfMaintenanceCard { text-align:center; }
 
         <div class="tasteBox glass">
 
-            <h3><svg class="mf-icon" aria-hidden="true"><use href="/assets/icons.svg#user"></use></svg><span>Most Explored Artists</span></h3>
+            <h3><svg class="mf-icon" aria-hidden="true"><use href="/assets/icons.svg#user"></use></svg><span id="mfTasteArtistsTitle">Most Explored Artists</span></h3>
 
             <div class="tasteList" id="topArtists"></div>
 
@@ -2684,10 +2684,10 @@ html[lang="fa"] .mfMaintenanceCard { text-align:center; }
     <div class="tasteBox glass musicPersonalityBox" id="musicPersonalityBox">
         <div class="musicTasteProgressHead">
             <div>
-                <h3 data-mt="title">Your Music Personality</h3>
-                <p class="sectionSubtitle" data-mt="intro">Listen to 10 different songs and MusicFinder will build your music profile.</p>
+                <h3 id="mfTastePersonalityTitle" data-mt="title">Your Music Personality</h3>
+                <p class="sectionSubtitle" id="mfTastePersonalityIntro" data-mt="intro">Listen to 10 different songs and MusicFinder will build your music profile.</p>
             </div>
-            <strong id="musicTasteProgressLabel">0 / 15</strong>
+            <strong id="musicTasteProgressLabel">0 / 10</strong>
         </div>
         <div class="musicTasteProgressTrack" role="progressbar" aria-label="Music taste profile progress" aria-valuemin="0" aria-valuemax="10" aria-valuenow="0" id="musicTasteProgressBar"><span id="musicTasteProgressFill"></span></div>
         <div class="musicTasteMilestones" id="musicTasteMilestones"></div>
@@ -5550,14 +5550,15 @@ function renderMusicPersonality() {
     const representative = document.getElementById("musicTasteRepresentative");
     if (!label || !fill || !bar || !milestones || !content || !representative) return;
     const fa = document.documentElement.lang === "fa";
-    label.textContent = `${count} / ${MUSIC_TASTE_TARGET}`;
+    const localizeDigits = value => fa ? String(value).replace(/\d/g, digit => "۰۱۲۳۴۵۶۷۸۹"[Number(digit)]) : String(value);
+    label.textContent = `${localizeDigits(count)} / ${localizeDigits(MUSIC_TASTE_TARGET)}`;
     fill.style.width = `${percent}%`;
     bar.setAttribute("aria-valuenow", String(Math.min(count, MUSIC_TASTE_TARGET)));
-    milestones.innerHTML = MUSIC_TASTE_MILESTONES.map(step => `<span class="${count >= step ? "is-reached" : ""}">${fa ? `${step} آهنگ` : `${step} songs`}</span>`).join("");
+    milestones.innerHTML = MUSIC_TASTE_MILESTONES.map(step => `<span class="${count >= step ? "is-reached" : ""}">${fa ? `${localizeDigits(step)} آهنگ` : `${step} songs`}</span>`).join("");
     if (count < MUSIC_TASTE_TARGET) {
         const remaining = MUSIC_TASTE_TARGET - count;
         content.textContent = fa
-            ? `برای شناخت دقیق‌تر سلیقه‌ات، ${remaining} آهنگ متفاوت دیگر را واقعاً پخش کن. هر آهنگ وقتی ثبت می‌شود که دست‌کم ۱۵ ثانیه پیوسته شنیده شده باشد؛ باز کردن صفحه یا زدن دکمهٔ پخش به‌تنهایی حساب نمی‌شود.`
+            ? `برای شناخت دقیق‌تر سلیقه‌ات، ${localizeDigits(remaining)} آهنگ متفاوت دیگر را واقعاً پخش کن. هر آهنگ وقتی ثبت می‌شود که دست‌کم ۱۵ ثانیه پیوسته شنیده شده باشد؛ باز کردن صفحه یا زدن دکمهٔ پخش به‌تنهایی حساب نمی‌شود.`
             : `Listen to ${remaining} more different songs to unlock your profile. A track counts after at least 15 seconds of continuous playback; opening a page or pressing Play alone doesn't count.`;
         representative.innerHTML = "";
         return;
@@ -7191,6 +7192,39 @@ function showTelegramPanel(query, copied) {
         l.href = "https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700;800&display=swap";
         document.head.appendChild(l);
     }
+    function applyTasteCopy() {
+        const fa = lang === "fa";
+        const copy = fa ? {
+            title: "سلیقه موسیقی شما",
+            subtitle: "MusicFinder چیزهایی را که در آن کاوش می‌کنید به خاطر می‌سپارد.",
+            clear: "پاک کردن سلیقه",
+            songs: "آهنگ‌هایی که بیشتر کاوش کرده‌اید",
+            artists: "هنرمندانی که بیشتر کاوش کرده‌اید",
+            personality: "شخصیت موسیقایی شما",
+            intro: "۱۰ آهنگ متفاوت گوش کنید تا MusicFinder نمایه موسیقی شما را بسازد.",
+            progress: "میزان تکمیل نمایه سلیقه موسیقی"
+        } : {
+            title: "Your Music Taste",
+            subtitle: "MusicFinder remembers what you interact with.",
+            clear: "Clear Taste",
+            songs: "Most Explored Songs",
+            artists: "Most Explored Artists",
+            personality: "Your Music Personality",
+            intro: "Listen to 10 different songs and MusicFinder will build your music profile.",
+            progress: "Music taste profile progress"
+        };
+        const fields = [
+            ["mfTasteTitle", "title"], ["mfTasteSubtitle", "subtitle"],
+            ["mfTasteClear", "clear"], ["mfTasteSongsTitle", "songs"],
+            ["mfTasteArtistsTitle", "artists"], ["mfTastePersonalityTitle", "personality"],
+            ["mfTastePersonalityIntro", "intro"]
+        ];
+        fields.forEach(([id, key]) => {
+            const element = document.getElementById(id);
+            if (element) element.textContent = copy[key];
+        });
+        document.getElementById("musicTasteProgressBar")?.setAttribute("aria-label", copy.progress);
+    }
     function setLang(next, save) {
         lang = next === "fa" ? "fa" : "en";
         const root = document.documentElement;
@@ -7201,6 +7235,7 @@ function showTelegramPanel(query, copied) {
         });
         if (lang === "fa") { loadFont(); run(() => walk(document.body)); }
         else run(() => restore(document.body));
+        applyTasteCopy();
         if (typeof renderRecentSearchDropdown === "function" && musicRecentDropdown && !musicRecentDropdown.hidden) renderRecentSearchDropdown();
         if (typeof renderForYou === "function") renderForYou();
         if (typeof renderMusicPersonality === "function") renderMusicPersonality();

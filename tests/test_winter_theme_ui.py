@@ -58,11 +58,13 @@ def page(browser, site_root):
 
 def _assert_theme_loaded(page):
     page.wait_for_function(
-        "getComputedStyle(document.documentElement).getPropertyValue('--mf-color-bg-canvas').trim() === '#0b111a'"
+        "getComputedStyle(document.documentElement).getPropertyValue('--mf-color-bg-canvas').trim() === '#17110d'"
     )
     assert page.locator('link[href="/assets/css/theme.css"]').count() == 1
     assert page.locator('script[src="/assets/js/core/seasonal-brand.js"]').count() == 1
-    assert page.evaluate("getComputedStyle(document.body).backgroundColor") == "rgb(11, 17, 26)"
+    assert page.evaluate("getComputedStyle(document.body).backgroundColor") == "rgb(23, 17, 13)"
+    assert "winter-street.svg" in page.evaluate("getComputedStyle(document.body).backgroundImage")
+    assert page.request.get(page.url.rsplit("/", 1)[0] + "/assets/images/winter-street.svg").status == 200
 
 
 def _assert_no_horizontal_overflow(page, width):
@@ -81,7 +83,8 @@ def test_home_theme_icons_profile_and_mobile_menu(page):
     instance.wait_for_selector("#menuDrawer .menuItemIcon")
 
     logo = instance.locator(".siteLogoMark")
-    assert logo.get_attribute("src") == "/assets/musicfinder-mark.svg"
+    assert logo.get_attribute("src") == "/favicon-192x192.png"
+    assert instance.locator(".logoInitial").inner_text() == "M"
     assert instance.locator("#menuToggle svg use").get_attribute("href") == "/assets/icons.svg#menu"
 
     instance.locator("#menuToggle").click()
@@ -108,13 +111,15 @@ def test_shared_theme_assets_and_mobile_layout_on_secondary_pages(page, path):
     instance.goto(root + "/" + path, wait_until="domcontentloaded")
     _assert_theme_loaded(instance)
     _assert_no_horizontal_overflow(instance, 390)
+    if path == "admin.html":
+        assert instance.locator(".siteLogoMark").get_attribute("src") == "/favicon-192x192.png"
+    else:
+        assert instance.locator(".brand img").get_attribute("src") == "/favicon-192x192.png"
+    assert instance.locator(".logoInitial").inner_text() == "M"
     for width, height in [(768, 1024), (1365, 900)]:
         instance.set_viewport_size({"width": width, "height": height})
         _assert_no_horizontal_overflow(instance, width)
 
-    marks = instance.locator("[data-mf-seasonal-logo]")
-    if marks.count():
-        assert marks.first.get_attribute("src") == "/assets/musicfinder-mark.svg"
     if path == "podcasts.html":
         back = instance.locator(".back")
         assert back.evaluate("el => getComputedStyle(el).boxShadow") == "none"
@@ -129,6 +134,17 @@ def test_persian_rtl_layout_keeps_search_and_navigation_inside_mobile_viewport(p
         instance.goto(root + "/" + path, wait_until="domcontentloaded")
         _assert_theme_loaded(instance)
         instance.wait_for_function("document.documentElement.dir === 'rtl'")
+        if path == "index.html":
+            assert instance.locator("#mfTasteTitle").inner_text() == "سلیقه موسیقی شما"
+            assert instance.locator("#mfTasteSubtitle").inner_text() == "MusicFinder چیزهایی را که در آن کاوش می‌کنید به خاطر می‌سپارد."
+            assert instance.locator("#mfTasteClear").inner_text() == "پاک کردن سلیقه"
+            assert instance.locator("#mfTasteSongsTitle").inner_text() == "آهنگ‌هایی که بیشتر کاوش کرده‌اید"
+            assert instance.locator("#mfTasteArtistsTitle").inner_text() == "هنرمندانی که بیشتر کاوش کرده‌اید"
+            assert instance.locator("#mfTastePersonalityIntro").inner_text() == "۱۰ آهنگ متفاوت گوش کنید تا MusicFinder نمایه موسیقی شما را بسازد."
+            assert instance.locator("#musicTasteProgressLabel").inner_text() == "۰ / ۱۰"
+        if path == "updates.html":
+            assert instance.locator("h1[data-i18n='title']").inner_text() == "همیشه یک قدم جلوتر."
+            assert instance.title() == "تازه‌ها | MusicFinder"
         for width, height in [(390, 844), (768, 1024), (1365, 900)]:
             instance.set_viewport_size({"width": width, "height": height})
             _assert_no_horizontal_overflow(instance, width)
@@ -138,9 +154,9 @@ def test_persian_rtl_layout_keeps_search_and_navigation_inside_mobile_viewport(p
     assert instance.locator("#query").evaluate("el => getComputedStyle(el).textAlign") == "right"
 
 
-def test_search_focus_ring_uses_the_cool_winter_accent(page):
+def test_search_focus_ring_uses_the_warm_winter_accent(page):
     instance, root = page
     instance.goto(root + "/index.html", wait_until="domcontentloaded")
     instance.locator("#searchInput").focus()
     shadow = instance.locator("#musicSearchForm").evaluate("el => getComputedStyle(el).boxShadow")
-    assert "150, 190, 210" in shadow
+    assert "199, 157, 107" in shadow

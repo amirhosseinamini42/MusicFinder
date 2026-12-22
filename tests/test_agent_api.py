@@ -65,7 +65,7 @@ class ApiTests(unittest.TestCase):
         p.start()
         self.addCleanup(p.stop)
 
-    def chat(self, token="admin-token", body=None):
+    def chat(self, token="owner-token", body=None):
         return self.client.post("/admin/agent/chat", json=body if body is not None else {"message": "hi"},
                                 headers=hdr(token) if token else {})
 
@@ -100,7 +100,7 @@ class ApiTests(unittest.TestCase):
     def test_revocation_takes_effect_on_next_request(self):
         self.use_provider([text("a"), text("b")])
         self.assertEqual(self.chat().status_code, 200)
-        del self.roles["admin@example.com"]
+        del self.roles["owner@example.com"]
         self.assertEqual(self.chat().status_code, 403)
 
     def test_role_is_never_taken_from_the_request(self):
@@ -122,10 +122,13 @@ class ApiTests(unittest.TestCase):
             self.assertEqual(self.chat().status_code, 503)
 
     # ---- happy paths ----
-    def test_admin_and_owner_can_chat(self):
-        self.use_provider([text("one"), text("two")])
-        self.assertEqual(self.chat("admin-token").json()["reply"], "one")
-        self.assertEqual(self.chat("owner-token").json()["reply"], "two")
+    def test_owner_can_chat_and_admin_is_forbidden(self):
+        self.use_provider([text("owner response")])
+        self.assertEqual(self.chat("owner-token").json()["reply"], "owner response")
+        with mock.patch.object(api, "_build_provider") as bp:
+            response = self.chat("admin-token")
+        self.assertEqual((response.status_code, self.code(response)), (403, "forbidden"))
+        bp.assert_not_called()
 
     def test_tool_flow_is_read_only_and_audited(self):
         self.use_provider([tool_response(call("get_dashboard_stats", {})), text("1 draft, 1 published")])
@@ -136,7 +139,7 @@ class ApiTests(unittest.TestCase):
         self.assertIn('"draft": 1', self.provider.calls[1][0][-1].content)
         self.assertEqual({m for m, t in self.rest_calls if t == "mf_tracks"}, {"GET"})
         self.assertEqual([e.event for e in self.audit.events], ["run_started", "tool_call", "run_finished"])
-        self.assertEqual(self.audit.events[0].principal_id, "admin@example.com")
+        self.assertEqual(self.audit.events[0].principal_id, "owner@example.com")
 
     def test_invalid_tool_arguments_are_contained(self):
         self.use_provider([tool_response(call("get_track_details", {"track_id": "not-a-uuid"}, "a"),
@@ -191,8 +194,7 @@ class ApiTests(unittest.TestCase):
     def test_rate_limit_is_per_admin(self):
         self.use_provider([text("x")] * 10)
         with mock.patch.object(api, "_limiter", SlidingWindowLimiter(2, 60)):
-            self.assertEqual([self.chat("admin-token").status_code for _ in range(3)], [200, 200, 429])
-            self.assertEqual(self.chat("owner-token").status_code, 200)
+            self.assertEqual([self.chat("owner-token").status_code for _ in range(3)], [200, 200, 429])
 
 
 if __name__ == "__main__":

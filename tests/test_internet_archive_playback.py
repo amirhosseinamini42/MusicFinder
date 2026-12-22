@@ -245,7 +245,7 @@ def test_frontend_delegates_provider_order_to_backend_and_keeps_archive_attribut
     assert "tryInternetArchiveFallback(currentPlaybackSong)" in source
     assert 'id="playerSourceAttribution"' in source
     assert "setInternetArchiveAttribution(track)" in source
-    assert "function showSpotifyFullPlayer(song, expectedLoadId)" in source
+    assert "async function showSpotifyFullPlayer(song, expectedLoadId, allowSearchFallback = true)" in source
     assert "https://open.spotify.com/embed/track/" in source
     assert "AUDIUS_API_KEY" not in source
     assert "INTERNET_ARCHIVE_METADATA_URL" not in source

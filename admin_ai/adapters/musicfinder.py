@@ -6,8 +6,8 @@ role permissions. A School system or other product would get its own adapter mod
 """
 from fastapi import HTTPException
 
-from admin_ai.core.registry import ToolRegistry, ToolSpec
-from admin_ai.core.types import ToolError
+from agent_core.core.registry import ToolRegistry, ToolSpec
+from agent_core.core.types import ToolError
 from admin_ai.tool_validation import TOOL_ARGUMENT_MODELS
 from admin_ai.tools import READ_ONLY_TOOLS
 

@@ -5,7 +5,7 @@ import main
 
 def test_playback_resolver_prefers_audius_and_returns_one_source(monkeypatch):
     calls = []
-    audius_track = {"id": "a1", "stream_url": "https://audio.example/a1.mp3"}
+    audius_track = {"id": "a1", "stream_url": "https://api.audius.co/v1/tracks/a1/stream"}
 
     def audius(title, artist, duration_ms):
         calls.append("audius")
@@ -22,10 +22,11 @@ def test_playback_resolver_prefers_audius_and_returns_one_source(monkeypatch):
     })
 
     assert response.status_code == 200
-    assert response.json() == {
-        "provider": "audius",
-        "track": audius_track,
-    }
+    assert response.json()["provider"] == "audius"
+    assert response.json()["track"]["id"] == "a1"
+    assert response.json()["track"]["playback_type"] == "direct_audio"
+    assert response.json()["track"]["provider_id"] == "audius"
+    assert response.json()["spotify_url"] is None
     assert calls == ["audius"]
 
 
@@ -46,7 +47,9 @@ def test_playback_resolver_falls_through_to_internet_archive(monkeypatch):
 
     assert response.status_code == 200
     assert response.json()["provider"] == "internet_archive"
-    assert response.json()["track"] == archive_track
+    assert response.json()["track"]["id"] == "ia1"
+    assert response.json()["track"]["playback_type"] == "direct_audio"
+    assert response.json()["track"]["provider_id"] == "internet_archive"
 
 
 def test_playback_resolver_returns_unavailable_when_no_full_source(monkeypatch):
@@ -58,8 +61,9 @@ def test_playback_resolver_returns_unavailable_when_no_full_source(monkeypatch):
 
     assert response.status_code == 200
     assert response.json() == {
-        "provider": "unavailable",
+        "provider": "spotify",
         "track": None,
+        "spotify_url": None,
         "fallback_reason": "no_full_stream_available",
     }
 
@@ -82,7 +86,7 @@ def test_playback_resolver_skips_previously_failed_provider(monkeypatch):
     })
 
     assert response.status_code == 200
-    assert response.json()["provider"] == "unavailable"
+    assert response.json()["provider"] == "spotify"
     assert calls == ["internet_archive"]
 
 
@@ -106,7 +110,7 @@ def test_frontend_uses_backend_resolver_and_has_spotify_fallback():
     assert '`${API_BASE}/playback/resolve?' in source
     assert "findAudiusTrack(song)" not in source
     assert "findInternetArchiveTrack(song)" not in source
-    assert "function showSpotifyFullPlayer(song, expectedLoadId)" in source
+    assert "async function showSpotifyFullPlayer(song, expectedLoadId, allowSearchFallback = true)" in source
     assert "function mountSpotifyTrackEmbed(trackId, title, artist, loadId)" in source
     assert "https://open.spotify.com/embed/track/" in source
     assert "${API_BASE}/spotify/match?" in source

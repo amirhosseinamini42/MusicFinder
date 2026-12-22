@@ -10,13 +10,13 @@ from typing import List, Literal
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, ConfigDict, Field, StrictStr, field_validator
 
-from admin import current_admin
+from admin import require_owner
 from library import err
 from admin_ai.adapters.musicfinder import SYSTEM_PROMPT, build_registry
-from admin_ai.core.agent import Agent, MAX_HISTORY_CHARS, MAX_HISTORY_MESSAGES, MAX_USER_CHARS
-from admin_ai.core.audit import LoggingAuditSink
-from admin_ai.core.ratelimit import SlidingWindowLimiter
-from admin_ai.core.types import AgentError, Message, Principal, ProviderError
+from agent_core.core.agent import Agent, MAX_HISTORY_CHARS, MAX_HISTORY_MESSAGES, MAX_USER_CHARS
+from agent_core.core.audit import LoggingAuditSink
+from agent_core.core.ratelimit import SlidingWindowLimiter
+from agent_core.core.types import AgentError, Message, Principal, ProviderError
 
 agent_router = APIRouter(prefix="/admin/agent", tags=["admin-agent"])
 
@@ -63,7 +63,7 @@ def _build_provider():
         raise err(503, "agent_not_configured") from None
 
 
-def agent_enabled(admin: dict = Depends(current_admin)) -> dict:
+def agent_enabled(admin: dict = Depends(require_owner)) -> dict:
     if os.getenv("ADMIN_AI_ENABLED", "").strip().lower() != "true":
         raise err(503, "agent_disabled")
     return admin

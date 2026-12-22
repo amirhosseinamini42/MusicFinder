@@ -4,8 +4,8 @@ from typing import Any, Sequence
 
 import requests
 
-from admin_ai.core.types import Message, ProviderResponse, ToolCall, ToolDefinition
-from admin_ai.providers.base import AIProvider, ProviderError
+from agent_core.core.types import Message, ProviderResponse, ToolCall, ToolDefinition
+from agent_core.core.provider import AIProvider, ProviderError
 
 MAX_TOOL_CALLS_ACCEPTED = 8
 MAX_CONTENT_CHARS = 20000

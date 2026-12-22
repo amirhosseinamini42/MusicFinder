@@ -5,3 +5,21 @@ venv/
 __pycache__/
 *.pyc
 .worktree-*/
+# Local runtime, deployment metadata, and generated diagnostics
+.pytest_cache/
+.vercel/
+logs/
+*.log
+# Local snapshots and historical worktrees are preserved outside source control
+.backups/
+MusicFinder-Backups/
+MusicTaste-Implementation-Backups/
+_release-worktree-*/
+.deploy-worktree-*/
+MusicFinder-auth-final/
+MusicFinder-auth-test/
+MusicFinder-production-release/
+MusicFinder-upload/
+MF-Hub/
+MF_Og/
+avalai-tls.txt

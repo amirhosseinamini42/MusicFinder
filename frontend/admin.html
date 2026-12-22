@@ -136,6 +136,8 @@ html.barba-leaving #pageShell { opacity:0; transform:translateY(8px); }
 </style>
 <link rel="stylesheet" href="/holiday.css">
 <script src="/holiday.js" defer></script>
+<link rel="stylesheet" href="/assets/css/theme.css">
+<script src="/assets/js/core/seasonal-brand.js" defer></script>
 </head>
 <body class="mf-admin" data-barba="wrapper">
 <div id="pageShell" data-barba="container" data-barba-namespace="admin">
@@ -189,7 +191,7 @@ const ERR = {
     already_uploaded: "This Christmas slot already has a verified audio file."
 };
 const STATUS_LABEL = { draft: "Draft", review: "Pending Review", published: "Published", unpublished: "Unpublished" };
-const TAB_LABEL = { dashboard: "Dashboard", upload: "Upload", tracks: "Tracks", updates: "Updates", maintenance: "Site maintenance", admins: "Administrators" };
+const TAB_LABEL = { dashboard: "Dashboard", upload: "Upload", tracks: "Tracks", updates: "Updates", maintenance: "Site maintenance", admins: "Admin access" };
 const msgFor = c => ERR[c] || "Something went wrong. Please try again.";
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
 const $ = s => document.querySelector(s);
@@ -300,7 +302,7 @@ window.addEventListener("popstate", e => {                         // browser / 
 function renderShell() {
     if ((tab === "admins" || tab === "maintenance") && me.role !== "owner") tab = "dashboard";
     const tabs = [["dashboard", "Dashboard"], ["upload", "Upload"], ["tracks", "Tracks"], ["updates", "Updates"]];
-    if (me.role === "owner") tabs.push(["maintenance", "Site maintenance"], ["admins", "Administrators"]);
+    if (me.role === "owner") tabs.push(["maintenance", "Site maintenance"], ["admins", "Admin access"]);
     const sectionMeta = {
         dashboard: ["Dashboard", "Review MusicFinder activity and track statuses."],
         upload: ["Upload a track", "Add an audio file and cover. New tracks stay as drafts until you review and publish them."],

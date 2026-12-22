@@ -18,8 +18,10 @@ load_dotenv()
 from library import router as library_router
 from admin import admin_router, public_router
 from admin_ai.api import agent_router
+from admin_ai.dashboard_api import dashboard_router
 from podcasts import router as podcasts_router
 from updates import router as updates_router, maintenance_is_enabled
+from playback_providers import ProviderAdapter
 
 app = FastAPI(title="MusicFinder API")
 
@@ -41,6 +43,7 @@ app.add_middleware(GZipMiddleware, minimum_size=800)
 app.include_router(admin_router)
 app.include_router(public_router)
 app.include_router(agent_router)
+app.include_router(dashboard_router)
 app.include_router(podcasts_router)
 app.include_router(updates_router)
 app.include_router(library_router)
@@ -650,9 +653,10 @@ def resolve_playback(
     title: str,
     artist: str,
     duration_ms: int | None = None,
+    spotify_track_id: str | None = None,
     exclude_providers: str = "",
 ):
-    """Resolve a full stream from independent providers, with no external streaming handoff."""
+    """Resolve the first eligible full-stream source; Spotify remains the handoff fallback."""
     title = (title or "").strip()[:200]
     artist = (artist or "").strip()[:200]
     if not title or not artist:
@@ -660,26 +664,35 @@ def resolve_playback(
     if duration_ms is not None and not 0 < duration_ms <= 3_600_000:
         raise HTTPException(status_code=400, detail={"code": "invalid_duration"})
 
-    excluded = {item.strip().lower() for item in (exclude_providers or "").split(",") if item.strip()}
-    # Add standard stream providers here; the frontend consumes the same normalized track shape.
-    provider_resolvers = (
-        ("audius", audius_search),
-        ("internet_archive", internet_archive_search),
+    excluded = {
+        item.strip().lower()
+        for item in (exclude_providers or "").split(",")
+        if item.strip()
+    }
+    spotify_url = None
+    if spotify_track_id and re.fullmatch(r"[A-Za-z0-9]{22}", spotify_track_id):
+        spotify_url = f"https://open.spotify.com/track/{spotify_track_id}"
+
+    # Keep providers behind one normalized resolver contract. A missing key,
+    # provider outage, or no exact match must not prevent trying the next source.
+    provider_adapters = (
+        ProviderAdapter("audius", audius_search, ("api.audius.co",)),
+        ProviderAdapter("internet_archive", internet_archive_search, ("archive.org",)),
     )
-    for provider_name, resolver in provider_resolvers:
-        if provider_name in excluded:
+    for adapter in provider_adapters:
+        if adapter.provider_id in excluded:
             continue
         try:
-            result = resolver(title, artist, duration_ms)
-            if result.get("track"):
-                return result
+            result = adapter.resolve(title, artist, duration_ms)
+            if result and result.get("track"):
+                return {**result, "spotify_url": spotify_url}
         except HTTPException:
-            # A missing key, no exact match, or provider outage must not block later providers.
-            pass
+            continue
 
     return {
-        "provider": "unavailable",
+        "provider": "spotify",
         "track": None,
+        "spotify_url": spotify_url,
         "fallback_reason": "no_full_stream_available",
     }
 

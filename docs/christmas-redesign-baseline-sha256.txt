@@ -1,0 +1,7 @@
+﻿6115C9A9BEE79F5617BAEEA2326B420045B8314704B9815720C2E2194223A4B8  C:\Users\Amir Hossein\OneDrive\Desktop\MusicFinder\.worktree-podcasts-release-clean\main.py
+53BF30529740F51BBBB32EA690350462228D3B611633E4718B9970D2CE2D19FE  C:\Users\Amir Hossein\OneDrive\Desktop\MusicFinder\.worktree-podcasts-release-clean\podcasts.py
+CA16BE36EBEF7C7A41FDF395663AAEF8EB107196D143990B4B3640557916ACFF  C:\Users\Amir Hossein\OneDrive\Desktop\MusicFinder\.worktree-podcasts-release-clean\frontend\index.html
+BA37298D453B43E4DB1244608AC7A947770A32C5C681C0F6F6208F4E06067059  C:\Users\Amir Hossein\OneDrive\Desktop\MusicFinder\.worktree-podcasts-release-clean\frontend\podcasts.html
+841196D2FDED31EE7F78C9D3A513B839F4E06C86A8048014A1AB6761E03634B2  C:\Users\Amir Hossein\OneDrive\Desktop\MusicFinder\.worktree-podcasts-release-clean\frontend\admin.html
+F5C5D38D01D9AFE492A7121FFACB5C4B4FD76148CABF03856FD88EAA41AB296A  C:\Users\Amir Hossein\OneDrive\Desktop\MusicFinder\.worktree-podcasts-release-clean\frontend\auth.css
+46769BC19089469A144DCC6163CAC6BFF78C2583675AC1728FAE93E4BBE52E48  C:\Users\Amir Hossein\OneDrive\Desktop\MusicFinder\.worktree-podcasts-release-clean\frontend\vercel.json

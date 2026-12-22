@@ -39,7 +39,7 @@
         }
     };
 
-    /* --- search: append published originals after the Spotify results --- */
+    /* --- search: append published originals after the public catalog results --- */
     const origRender = renderSearchResults;
     window.renderSearchResults = function (data, query) {
         origRender(data, query);
@@ -55,7 +55,7 @@
                 box.querySelector("[data-mf-originals]")?.remove();
                 box.insertAdjacentHTML("afterbegin", originalsHtml(tracks));
             })
-            .catch(() => {});                                         // originals are optional; Spotify results already shown
+            .catch(() => {});                                         // originals are optional; catalog results already shown
     };
 
     function card(t) {

@@ -1,0 +1,447 @@
+/* MusicFinder winter / Christmas palette. Typography is intentionally untouched. */
+:root {
+    color-scheme: dark;
+    --bg: #100906;
+    --surface: rgba(255, 242, 226, .055);
+    --surface-hover: rgba(255, 242, 226, .09);
+    --line: rgba(224, 193, 151, .19);
+    --soft: rgba(255, 241, 222, .40);
+    --purple: rgba(29, 91, 67, .16);
+    --blue: rgba(215, 170, 112, .11);
+    --pink: rgba(158, 45, 62, .13);
+    --glass: rgba(255, 242, 226, .065);
+    --glass-strong: rgba(255, 242, 226, .115);
+    --border: rgba(224, 193, 151, .19);
+    --text: #fff7ec;
+    --muted: rgba(255, 241, 222, .64);
+    --accent: #d7aa70;
+    --dynamic-color: rgba(24, 104, 72, .24);
+    --dynamic-color-2: rgba(151, 38, 53, .19);
+    --dynamic-color-3: rgba(211, 165, 99, .10);
+    --holiday-pine: #1d5b43;
+    --holiday-pine-deep: #123d2e;
+    --holiday-berry: #9e2d3e;
+    --holiday-gold: #d7aa70;
+    --holiday-cream: #fff2df;
+    --amber: #d7aa70;
+}
+
+html, body {
+    scrollbar-color: #b78a58 #1a100b;
+    scrollbar-width: thin;
+}
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: #1a100b; }
+::-webkit-scrollbar-thumb {
+    border: 2px solid #1a100b;
+    border-radius: 999px;
+    background: linear-gradient(180deg, #e1bd87, #a7774d 58%, #7b2c39);
+}
+::-webkit-scrollbar-thumb:hover {
+    background: linear-gradient(180deg, #f1d4a7, #bd8c58 58%, #a83b4b);
+}
+
+body {
+    background-color: var(--bg) !important;
+    color: var(--text);
+}
+html.mfChristmasSeason body {
+    background-image:
+        radial-gradient(70% 55% at 14% -8%, rgba(29,91,67,.28), transparent 72%),
+        radial-gradient(45% 40% at 85% 20%, rgba(158,45,62,.20), transparent 70%),
+        radial-gradient(60% 45% at 92% 108%, rgba(215,170,112,.14), transparent 72%) !important;
+}
+html.mfChristmasSeason .backgroundOverlay {
+    background: linear-gradient(180deg, rgba(16,9,6,.42), rgba(16,9,6,.84)) !important;
+}
+html.mfChristmasSeason #backgroundArt { opacity: .20 !important; }
+
+/* A light, layered snowfall that never intercepts clicks or scrolling. */
+html.mfChristmasSeason::before,
+html.mfChristmasSeason::after {
+    content: "";
+    position: fixed;
+    inset: -100vh 0 0;
+    z-index: 9998;
+    pointer-events: none;
+    background-repeat: repeat;
+    will-change: transform;
+    background-image:
+        radial-gradient(2px 2px at 24px 36px, rgba(255,255,255,.82) 98%, transparent),
+        radial-gradient(2px 2px at 112px 94px, rgba(255,248,235,.68) 98%, transparent),
+        radial-gradient(1.5px 1.5px at 184px 18px, rgba(255,255,255,.7) 98%, transparent),
+        radial-gradient(2px 2px at 226px 166px, rgba(255,255,255,.58) 98%, transparent);
+    background-size: 260px 230px;
+    animation: mfChristmasSnow 22s linear infinite;
+}
+html.mfChristmasSeason::after {
+    opacity: .48;
+    background-size: 370px 310px;
+    background-position: 70px 20px;
+    animation-duration: 34s;
+    animation-direction: reverse;
+}
+@keyframes mfChristmasSnow {
+    from { transform: translate3d(0, 0, 0); }
+    to { transform: translate3d(26px, 100vh, 0); }
+}
+
+/* A richer seasonal backdrop, enabled only through January 1. */
+html.mfChristmasSeason body {
+    background-image:
+        radial-gradient(ellipse 66% 52% at 8% 0%, rgba(30,112,76,.38), transparent 72%),
+        radial-gradient(ellipse 54% 46% at 96% 14%, rgba(171,43,61,.28), transparent 72%),
+        radial-gradient(ellipse 60% 48% at 50% 108%, rgba(222,174,105,.18), transparent 72%),
+        radial-gradient(circle at 16% 28%, rgba(255,244,221,.045) 0 1px, transparent 2px),
+        radial-gradient(circle at 82% 64%, rgba(255,244,221,.04) 0 1px, transparent 2px),
+        linear-gradient(155deg, #100906, #17100c 48%, #100906) !important;
+    background-size: auto, auto, auto, 86px 92px, 112px 120px, auto !important;
+}
+html.mfChristmasSeason .navbar::after {
+    content: "";
+    position: absolute;
+    z-index: 3;
+    top: 0;
+    left: 18%;
+    right: 18%;
+    height: 10px;
+    pointer-events: none;
+    background-image:
+        radial-gradient(circle, #f3d9a6 0 2px, transparent 3px),
+        radial-gradient(circle, #c94756 0 2px, transparent 3px),
+        radial-gradient(circle, #3e9b70 0 2px, transparent 3px);
+    background-size: 58px 10px, 83px 10px, 109px 10px;
+    background-position: 0 0, 25px 0, 49px 0;
+    background-repeat: repeat-x;
+    opacity: .8;
+    filter: drop-shadow(0 1px 5px rgba(215,170,112,.25));
+}
+
+/* Homepage header and brand: keep the complete MusicFinder wordmark one warm brown. */
+.navbar::before {
+    background: rgba(28, 17, 11, .78) !important;
+}
+.logoText,
+.logoText span,
+.brand,
+.brandName,
+.adminPanelLabel {
+    color: #d7aa70 !important;
+    opacity: 1 !important;
+}
+.siteLogoMark,
+.mf-auth-brand-logo {
+    filter: drop-shadow(0 2px 10px rgba(215,170,112,.25));
+}
+.logoText { position: relative; display: inline-block; }
+html.mfChristmasSeason .mfSantaHat {
+    position: absolute;
+    z-index: 2;
+    top: -13px;
+    left: -7px;
+    width: 25px;
+    height: 23px;
+    transform: rotate(-25deg);
+    transform-origin: 78% 86%;
+    pointer-events: none;
+    filter: drop-shadow(0 2px 3px rgba(0,0,0,.32));
+}
+.mfSantaHat svg { display: block; width: 100%; height: 100%; overflow: visible; }
+
+/* Main navigation drawer. */
+.menuDrawer {
+    color-scheme: dark;
+    background: rgba(20, 12, 8, .97) !important;
+    border-color: rgba(215,170,112,.2) !important;
+    scrollbar-color: #b78a58 #1a100b;
+}
+.menuItem {
+    color: var(--holiday-cream) !important;
+    background: rgba(255,242,226,.045) !important;
+    border-color: rgba(224,193,151,.08) !important;
+}
+.menuItem[href] { display:flex; align-items:center; justify-content:space-between; gap:12px; text-decoration:none; }
+.menuItem:hover,
+.menuItem:focus-visible {
+    background: linear-gradient(110deg, rgba(29,91,67,.34), rgba(158,45,62,.18)) !important;
+    border-color: rgba(215,170,112,.32) !important;
+}
+.menuTitle { color:#d7aa70 !important; }
+.langSwitch button {
+    border:1px solid rgba(215,170,112,.22) !important;
+    background:rgba(255,242,226,.055) !important;
+    color:var(--holiday-cream) !important;
+}
+.langSwitch button[aria-pressed="true"] {
+    border-color:rgba(215,170,112,.42) !important;
+    background:linear-gradient(110deg,rgba(29,91,67,.62),rgba(158,45,62,.24)) !important;
+}
+#mfMenuPodcasts {
+    min-height: 68px;
+    padding: 21px 20px !important;
+    margin-block: 14px 17px;
+    border: 1px solid rgba(215,170,112,.38) !important;
+    border-radius: 18px !important;
+    background: linear-gradient(115deg, rgba(29,91,67,.52), rgba(158,45,62,.28)) !important;
+    box-shadow: inset 0 1px 0 rgba(255,242,226,.10), 0 10px 28px rgba(0,0,0,.18);
+    font-size: 17px !important;
+    font-weight: 800 !important;
+}
+#mfMenuPodcasts:hover {
+    background: linear-gradient(115deg, rgba(29,91,67,.72), rgba(158,45,62,.38)) !important;
+    transform: translateX(-3px);
+}
+#mfMenuUpdates { font-weight: 700; }
+.mfUpdatesUnreadDot { display:inline-block; flex:0 0 8px; width:8px; height:8px; border-radius:50%; background:#d94b5a; box-shadow:0 0 0 4px rgba(217,75,90,.13),0 0 14px rgba(217,75,90,.55); }
+.mfUpdatesUnreadDot[hidden] { display:none !important; }
+
+/* Shared search surface: Podcasts uses the same class and dimensions as Home. */
+.searchBox {
+    width: min(750px, 100%);
+    margin: 28px auto 0;
+    display: flex;
+    padding: 7px;
+    gap: 7px;
+    min-height: 67px;
+    align-items: center;
+    border-radius: 22px !important;
+    background: rgba(255,242,226,.075) !important;
+    border-color: rgba(224,193,151,.22) !important;
+    box-shadow: 0 20px 80px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,242,226,.05) !important;
+}
+.podcastSearch { max-width:714px; }
+.searchBox input {
+    min-width: 0;
+    flex: 1;
+    border: 0;
+    outline: 0;
+    padding: 15px 18px;
+    background: transparent;
+    color: var(--text) !important;
+    font-size: 16px;
+}
+.searchBox input::placeholder { color: rgba(255,242,226,.43) !important; }
+.searchBtn { min-height:50px; border:0; border-radius:16px; padding:0 24px; font-weight:750; transition:.2s; }
+.searchBtn,
+.smallBtn.primary,
+.featureArtist button,
+.playEpisode,
+.retry,
+.btn.primary,
+.mf-auth-primary {
+    border: 1px solid rgba(215,170,112,.46) !important;
+    background: linear-gradient(135deg, #24694d, #174532) !important;
+    color: #fff4e3 !important;
+    box-shadow: 0 7px 20px rgba(8,38,26,.24), inset 0 1px 0 rgba(255,255,255,.12) !important;
+}
+.searchBtn:hover,
+.smallBtn.primary:hover,
+.featureArtist button:hover,
+.playEpisode:hover,
+.retry:hover,
+.btn.primary:hover,
+.mf-auth-primary:hover {
+    background: linear-gradient(135deg, #2d7959, #7d2939) !important;
+    border-color: rgba(238,201,151,.72) !important;
+}
+.menuButton, .navButton, .closeMenu,
+.smallBtn:not(.primary), .historyItem, .secondary, .back,
+.btn:not(.primary), .mf-auth-google, .mf-auth-secondary,
+.mf-auth-close, .mf-auth-password-toggle,
+.more, .backLink, .adminLink, .playerButton, .playerPlay,
+.playerStop, .playerMinBtn, .playerCloseBtn, .searchMode button,
+.modalClose, .detailsAlbumToggle, .albumTrack, .previewBtn, .authSignOut {
+    border-color: rgba(215,170,112,.24) !important;
+    background: rgba(255,242,226,.055) !important;
+    color: var(--holiday-cream) !important;
+}
+.btn:hover, .smallBtn:hover, .historyItem:hover,
+.secondary:hover, .mf-auth-google:hover, .mf-auth-secondary:hover {
+    border-color: rgba(215,170,112,.5) !important;
+    background: linear-gradient(110deg, rgba(29,91,67,.30), rgba(158,45,62,.18)) !important;
+}
+.btn.danger, .smallBtn.danger { color: #ffc2c8 !important; border-color: rgba(183,54,71,.48) !important; }
+.playerPlay { background:linear-gradient(135deg,#24694d,#174532) !important; border-color:rgba(215,170,112,.46) !important; color:#fff4e3 !important; }
+.playerButton:hover, .playerPlay:hover, .playerStop:hover, .playerMinBtn:hover, .playerCloseBtn:hover, .more:hover, .backLink:hover, .adminLink:hover {
+    background:linear-gradient(110deg,rgba(29,91,67,.34),rgba(158,45,62,.20)) !important;
+    border-color:rgba(215,170,112,.5) !important;
+}
+.playerProgress, .playerVolume { accent-color:var(--holiday-gold) !important; }
+.playerMiniBar { background:rgba(255,242,226,.13) !important; }
+.playerMiniBar i { background:linear-gradient(90deg,#1d5b43,#d7aa70,#9e2d3e) !important; }
+html.mfChristmasSeason .musicPlayer::after {
+    content: "✦";
+    position: absolute;
+    top: -11px;
+    right: 54px;
+    z-index: 3;
+    color: #f0cb8e;
+    font-size: 17px;
+    line-height: 1;
+    text-shadow: 0 0 12px rgba(215,170,112,.75), 0 2px 5px rgba(0,0,0,.45);
+    pointer-events: none;
+}
+.playBtn { border:1px solid rgba(215,170,112,.46) !important; background:linear-gradient(135deg,#24694d,#174532) !important; color:#fff4e3 !important; }
+.modalClose:hover, .detailsAlbumToggle:hover, .albumTrack:hover, .previewBtn:hover, .playBtn:hover, .authSignOut:hover {
+    border-color:rgba(215,170,112,.52) !important;
+    background:linear-gradient(110deg,rgba(29,91,67,.38),rgba(158,45,62,.20)) !important;
+}
+
+input:not([type="range"]), textarea, select {
+    color: var(--text);
+    accent-color: var(--holiday-gold);
+}
+input:not([type="range"]):focus, textarea:focus, select:focus {
+    border-color: rgba(215,170,112,.58) !important;
+    box-shadow: 0 0 0 3px rgba(29,91,67,.18) !important;
+}
+
+/* Admin and account surfaces share the same winter palette. */
+.mf-admin .bar,
+.mf-admin .glass,
+.mf-auth-dialog,
+.mf-auth-dialog:before {
+    border-color: rgba(215,170,112,.20) !important;
+}
+.mf-admin .bar {
+    background: rgba(25,15,10,.82) !important;
+}
+.mf-admin #app > .center {
+    padding: clamp(24px, 4vw, 38px) !important;
+    border: 1px solid rgba(215,170,112,.24) !important;
+    border-radius: 24px !important;
+    background: linear-gradient(145deg, rgba(29,91,67,.18), rgba(255,242,226,.05), rgba(158,45,62,.13)) !important;
+    box-shadow: 0 24px 80px rgba(0,0,0,.34), inset 0 1px 0 rgba(255,242,226,.07) !important;
+    backdrop-filter: blur(24px);
+}
+.mf-admin .glass {
+    background: linear-gradient(135deg, rgba(29,91,67,.16), rgba(255,242,226,.045), rgba(158,45,62,.10)) !important;
+}
+.mf-admin .tabs button.active {
+    color: #fff2df !important;
+    background: linear-gradient(110deg, rgba(29,91,67,.58), rgba(158,45,62,.26)) !important;
+    border-color: rgba(215,170,112,.42) !important;
+}
+.mf-auth-dialog {
+    background: radial-gradient(ellipse 85% 42% at 8% 0%, rgba(29,91,67,.22), transparent 72%),
+                radial-gradient(ellipse 70% 38% at 100% 100%, rgba(158,45,62,.16), transparent 75%),
+                linear-gradient(155deg, rgba(32,19,12,.985), rgba(17,10,7,.99)) !important;
+    color: var(--holiday-cream) !important;
+}
+.mf-auth-overlay {
+    background: radial-gradient(circle at 14% 12%, rgba(29,91,67,.25), transparent 34%),
+                radial-gradient(circle at 88% 82%, rgba(158,45,62,.20), transparent 36%),
+                rgba(10,6,4,.82) !important;
+}
+.mf-auth-dialog:before { background: linear-gradient(145deg, rgba(215,170,112,.09), transparent 45%, rgba(158,45,62,.07)) !important; }
+.mf-auth-dialog input:not([type=file]) {
+    background-color: rgba(45,29,20,.78) !important;
+    color: var(--holiday-cream) !important;
+}
+.mf-auth-tabs button.active {
+    background: linear-gradient(110deg, rgba(29,91,67,.48), rgba(158,45,62,.22)) !important;
+}
+
+/* Podcasts page and its single in-site player. */
+.podcastSearch { width: min(750px, 100%); }
+.podcastPlayer {
+    position: fixed;
+    z-index: 80;
+    left: max(14px, env(safe-area-inset-left));
+    right: max(14px, env(safe-area-inset-right));
+    bottom: max(12px, env(safe-area-inset-bottom));
+    display: grid;
+    grid-template-columns: 52px minmax(0,1fr) auto;
+    align-items: center;
+    gap: 13px;
+    width: auto;
+    max-width: 900px;
+    margin-inline: auto;
+    padding: 12px 14px;
+    border: 1px solid rgba(215,170,112,.34);
+    border-radius: 20px;
+    background: linear-gradient(120deg, rgba(20,54,40,.96), rgba(35,19,15,.97) 68%, rgba(80,27,37,.94));
+    box-shadow: 0 18px 65px rgba(0,0,0,.48), inset 0 1px 0 rgba(255,242,226,.09);
+    backdrop-filter: blur(26px) saturate(130%);
+    -webkit-backdrop-filter: blur(26px) saturate(130%);
+}
+.podcastPlayer[hidden] { display: none !important; }
+.podcastPlayerCover { width:52px; height:52px; border-radius:12px; object-fit:cover; background:rgba(255,242,226,.08); }
+.podcastPlayerInfo { min-width:0; }
+.podcastPlayerTitle { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#fff4e3; font-size:13px; font-weight:750; }
+.podcastPlayerArtist { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; margin-top:3px; color:rgba(255,242,226,.62); font-size:11px; }
+.podcastPlayerControls { display:flex; align-items:center; gap:9px; }
+.podcastPlayer button, .podcastPlayer a { min-height:36px; border:1px solid rgba(215,170,112,.35); border-radius:11px; padding:8px 11px; background:rgba(255,242,226,.08); color:#fff2df; font:inherit; font-size:11px; font-weight:750; }
+.podcastPlayer button.primary { width:40px; height:40px; padding:0; border-radius:50%; background:var(--holiday-pine); }
+.podcastPlayerSeek { display:flex; align-items:center; gap:8px; grid-column:2 / 4; width:100%; margin-top:-4px; }
+.podcastPlayerSeek input { width:100%; min-width:0; accent-color:var(--holiday-gold); }
+.podcastPlayerTime { min-width:76px; color:rgba(255,242,226,.68); font-size:10px; font-variant-numeric:tabular-nums; text-align:end; }
+body.mfPodcastPlayerOpen { padding-bottom: 125px; }
+.downloadEpisode { display:inline-flex; align-items:center; justify-content:center; min-height:38px; padding:8px 12px; border:1px solid rgba(215,170,112,.28); border-radius:11px; background:rgba(29,91,67,.18); color:#f8e6cc; font-size:11px; font-weight:750; }
+.downloadEpisode:hover { background:rgba(29,91,67,.34); border-color:rgba(215,170,112,.5); }
+.playEpisode.is-playing { background:linear-gradient(120deg, #7d2939, #174532) !important; }
+
+/* Christmas recommendation shelf. */
+.mfChristmasShelf { margin: 0 0 34px; padding: 22px; border:1px solid rgba(215,170,112,.22); border-radius:24px; background:linear-gradient(115deg,rgba(29,91,67,.20),rgba(255,242,226,.035),rgba(158,45,62,.13)); }
+.mfChristmasShelfHead { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:16px; }
+.mfChristmasShelfHead h3 { margin:0; color:#f5dfc2; font-size:20px; }
+.mfChristmasShelfHead p { margin:5px 0 0; color:var(--muted); font-size:12px; }
+.mfChristmasTrack { min-width:0; padding:15px; border:1px solid rgba(215,170,112,.17); border-radius:18px; background:rgba(13,37,27,.44); }
+.mfChristmasTrackArt { display:grid; place-items:center; aspect-ratio:1; border-radius:14px; margin-bottom:12px; color:#f2d6ad; font-size:42px; background:radial-gradient(circle at 30% 20%,rgba(215,170,112,.20),transparent 40%),linear-gradient(145deg,rgba(29,91,67,.7),rgba(92,29,42,.72)); }
+.mfChristmasTrack h4 { margin:0; color:#fff2df; font-size:14px; }
+.mfChristmasTrack p { margin:5px 0 12px; color:var(--muted); font-size:11px; }
+.mfChristmasTrack button { width:100%; min-height:38px; border:1px solid rgba(215,170,112,.32); border-radius:11px; background:var(--holiday-pine); color:#fff2df; font:inherit; font-size:11px; font-weight:750; }
+.mfChristmasTrack button:disabled { opacity:.58; cursor:default; background:rgba(255,242,226,.07); }
+
+/* The Recommend area is its own stop directly below For You. */
+.mfRecommendSection {
+    position: relative;
+    padding: clamp(18px, 2.8vw, 28px);
+    border: 1px solid rgba(215,170,112,.17);
+    border-radius: 26px;
+    background: linear-gradient(135deg, rgba(29,91,67,.12), rgba(255,242,226,.025) 52%, rgba(158,45,62,.09));
+    box-shadow: inset 0 1px 0 rgba(255,242,226,.05), 0 20px 60px rgba(0,0,0,.12);
+}
+.mfRecommendSection .sectionHeader { margin-bottom: 18px; }
+.mfRecommendSparkle { display:grid; place-items:center; width:42px; height:42px; flex:0 0 42px; border:1px solid rgba(215,170,112,.3); border-radius:15px; color:#e7c28c; background:linear-gradient(145deg,rgba(29,91,67,.38),rgba(158,45,62,.18)); box-shadow:0 8px 24px rgba(0,0,0,.18); }
+.mfRecommendSection #forYouRecommendations { gap:16px; }
+.mfRecommendSection #forYouRecommendations .resultCard { border-color:rgba(215,170,112,.2); background:linear-gradient(145deg,rgba(255,242,226,.07),rgba(29,91,67,.11),rgba(158,45,62,.06)); }
+.mfRecommendSection #forYouRecommendations .resultCard:hover { transform:translateY(-4px); border-color:rgba(215,170,112,.42); box-shadow:0 18px 38px rgba(0,0,0,.22); }
+
+/* Compact temporary Admin upload card; it disappears when all three slots verify. */
+.mfChristmasAdminCard { margin-bottom:18px; padding:19px; border-color:rgba(215,170,112,.3) !important; background:linear-gradient(125deg,rgba(29,91,67,.22),rgba(255,242,226,.045) 55%,rgba(158,45,62,.15)) !important; }
+.mfChristmasAdminHead { display:flex; align-items:center; justify-content:space-between; gap:14px; margin-bottom:14px; }
+.mfChristmasAdminHead h2 { margin:3px 0 4px; font-size:25px; }
+.mfChristmasAdminHead p { margin:0; max-width:620px; line-height:1.6; }
+.mfChristmasAdminEyebrow { color:#e4bf8b; font-size:10px; font-weight:850; letter-spacing:1.3px; }
+.mfChristmasAdminIcon { display:grid; place-items:center; width:44px; height:44px; flex:0 0 44px; border:1px solid rgba(215,170,112,.28); border-radius:15px; background:rgba(29,91,67,.24); font-size:22px; }
+.mfChristmasAdminSlots { display:grid; gap:8px; }
+.mfChristmasAdminSlot { display:grid; grid-template-columns:minmax(120px,1fr) auto auto minmax(110px,auto); align-items:center; gap:9px; padding:10px 12px; border:1px solid rgba(215,170,112,.16); border-radius:14px; background:rgba(10,30,22,.34); }
+.mfChristmasAdminSlotInfo { display:flex; flex-direction:column; gap:3px; min-width:0; }
+.mfChristmasAdminSlotInfo strong { color:#fff2df; font-size:13px; }
+.mfChristmasAdminSlotInfo small,.mfChristmasAdminStatus { color:var(--muted); font-size:11px; overflow-wrap:anywhere; }
+.mfChristmasAdminStatus.bad { color:#ffc2c8; }
+
+.mfMaintenanceOverlay { position:fixed; inset:0; z-index:10000; display:grid; place-items:center; overflow:auto; padding:24px; background:radial-gradient(circle at 15% 15%,rgba(29,91,67,.25),transparent 34%),radial-gradient(circle at 85% 25%,rgba(158,45,62,.20),transparent 36%),rgba(16,9,6,.97); backdrop-filter:blur(28px); }
+.mfMaintenanceCard { width:min(560px,100%); padding:clamp(24px,5vw,42px); border:1px solid rgba(215,170,112,.3); border-radius:26px; background:linear-gradient(145deg,rgba(29,91,67,.20),rgba(255,242,226,.045),rgba(158,45,62,.15)); box-shadow:0 30px 100px rgba(0,0,0,.45); text-align:center; }
+.mfMaintenanceCard h1,.mfMaintenanceCard h2 { margin:18px 0 9px; color:#fff2df; font-size:clamp(23px,4vw,34px); }
+.mfMaintenanceCard p { margin:0; color:var(--muted); line-height:1.9; }
+.mfMaintenanceTimer { margin:24px 0 8px; color:#e4bf8b; font-size:clamp(32px,8vw,52px); font-weight:750; font-variant-numeric:tabular-nums; }
+
+@media(max-width:600px) {
+    .podcastPlayer { grid-template-columns:42px minmax(0,1fr) auto; gap:9px; padding:10px; border-radius:17px; }
+    .podcastPlayerCover { width:42px; height:42px; }
+    .podcastPlayerControls { gap:6px; }
+    .podcastPlayer button, .podcastPlayer a { min-height:34px; padding:7px 9px; font-size:10px; }
+    .podcastPlayerSeek { grid-column:1 / 4; }
+    .mfChristmasShelf { padding:15px; }
+    .mfChristmasShelfHead { align-items:flex-start; flex-direction:column; }
+    .mfChristmasAdminSlot { grid-template-columns:minmax(0,1fr) auto auto; }
+    .mfChristmasAdminSlotInfo { grid-column:1 / -1; }
+    .mfChristmasAdminStatus { grid-column:1 / -1; }
+    .mfChristmasAdminSlot .btn { min-width:0; padding-inline:10px; }
+    .mfRecommendSection { padding:15px; }
+}
+@media(prefers-reduced-motion:reduce) {
+    html.mfChristmasSeason::before, html.mfChristmasSeason::after { animation:none !important; transform:none !important; }
+}

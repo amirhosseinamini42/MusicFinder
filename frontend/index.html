@@ -112,8 +112,7 @@ a {
     text-decoration: none;
 }
 
-/* =========================
-   BACKGROUND
+/* ==================   BACKGROUND
 ========================= */
 
 #backgroundArt {
@@ -154,8 +153,7 @@ a {
     transition:
         background .8s ease;
 }
-/* =========================
-   NAVBAR
+/* ==================   NAVBAR
 ========================= */
 
 .navbar {
@@ -230,8 +228,7 @@ a {
     transform: translateY(-2px);
 }
 
-/* =========================
-   MENU
+/* ==================   MENU
 ========================= */
 
 .menuOverlay {
@@ -337,8 +334,7 @@ a {
     transform: translateX(-3px);
 }
 
-/* =========================
-   MAIN
+/* ==================   MAIN
 ========================= */
 
 main {
@@ -411,8 +407,7 @@ main {
     transform: scale(1.03);
 }
 
-/* =========================
-   SECTIONS
+/* ==================   SECTIONS
 ========================= */
 
 .section {
@@ -439,8 +434,7 @@ main {
     color: var(--muted);
 }
 
-/* =========================
-   GLASS CARD
+/* ==================   GLASS CARD
 ========================= */
 
 .glass {
@@ -450,8 +444,7 @@ main {
     box-shadow: 0 25px 80px rgba(0,0,0,.15);
 }
 
-/* =========================
-   SEARCH RESULTS
+/* ==================   SEARCH RESULTS
 ========================= */
 
 .searchStatus {
@@ -590,8 +583,7 @@ main {
     color: black;
 }
 
-/* =========================
-   ARTIST CARDS
+/* ==================   ARTIST CARDS
 ========================= */
 
 .artistGrid {
@@ -639,8 +631,7 @@ main {
     margin-top: 9px;
 }
 
-/* =========================
-   FOR YOU
+/* ==================   FOR YOU
 ========================= */
 
 .forYouGrid {
@@ -684,8 +675,7 @@ main {
     font-weight: 700;
 }
 
-/* =========================
-   TASTE DASHBOARD
+/* ==================   TASTE DASHBOARD
 ========================= */
 
 .tasteDashboard {
@@ -731,8 +721,7 @@ main {
     border-radius: 20px;
 }
 
-/* =========================
-   HISTORY
+/* ==================   HISTORY
 ========================= */
 
 .historyList {
@@ -755,8 +744,7 @@ main {
     background: rgba(255,255,255,.12);
 }
 
-/* =========================
-   MODAL
+/* ==================   MODAL
 ========================= */
 
 .modalOverlay {
@@ -1339,8 +1327,7 @@ main {
     margin-top: 4px;
 }
 
-/* =========================
-   FOOTER
+/* ==================   FOOTER
 ========================= */
 
 /* About: trim the extra bottom spacing so the section ends cleanly */
@@ -1359,8 +1346,7 @@ footer {
     font-size: 13px;
 }
 
-/* =========================
-   MOBILE
+/* ==================   MOBILE
 ========================= */
 
 @media (max-width: 700px) {
@@ -1415,8 +1401,7 @@ footer {
 
 }
 
-/* =========================
-   Music Player
+/* ==================   Music Player
 ========================= */
 
 .musicPlayer {
@@ -1680,8 +1665,7 @@ footer {
 }
 
 
-/* =========================
-   AUTUMN · COFFEE · RAINY-EVENING ATMOSPHERE
+/* ==================   AUTUMN · COFFEE · RAINY-EVENING ATMOSPHERE
    (visual layer only: colours, glow, grain, shadows)
 ========================= */
 
@@ -2539,8 +2523,7 @@ let TASTE_KEY = BASE_TASTE_KEY;
 let HISTORY_KEY = BASE_HISTORY_KEY;
 let currentUser = null; // Only a verified Supabase session can populate this value.
 
-/* =========================
-   API
+/* ==================   API
 ========================= */
 
 const currentHost = window.location.hostname;
@@ -2858,8 +2841,7 @@ function registerTrackClick(track) {
 }
 
 
-/* =========================
-   SEARCH
+/* ==================   SEARCH
 ========================= */
 
 async function performSearch() {
@@ -3407,8 +3389,7 @@ function albumCard(album) {
 }
 
 
-/* =========================
-   DYNAMIC BACKGROUND
+/* ==================   DYNAMIC BACKGROUND
 ========================= */
 
 function setBackground(image) {
@@ -3623,8 +3604,7 @@ function extractImageColors(img) {
 }
 
 
-/* =========================
-   TRACK MODAL
+/* ==================   TRACK MODAL
 ========================= */
 
 let currentModalTrack = null;
@@ -3866,8 +3846,7 @@ function playDetailsAlbumTrack(index) {
 }
 
 
-/* =========================
-   ALBUM DETAILS
+/* ==================   ALBUM DETAILS
 ========================= */
 
 async function openAlbum(id) {
@@ -3924,8 +3903,7 @@ function playAlbumTracks() {
     if (window.currentAlbumTracks?.length) playTrack(window.currentAlbumTracks[0], window.currentAlbumTracks);
 }
 
-/* =========================
-   ARTIST MODAL
+/* ==================   ARTIST MODAL
 ========================= */
 
 async function openArtist(artist) {
@@ -4947,8 +4925,7 @@ safeInitialRender("taste", renderTaste);
 safeInitialRender("artists", renderArtists);
 safeInitialRender("For You", renderForYou);
 
-/* =========================
-   Music Player
+/* ==================   Music Player
 ========================= */
 
 const musicPlayer = document.getElementById("musicPlayer");
@@ -5058,8 +5035,7 @@ function formatPlayerTime(seconds) {
 
 /* Load a song */
 
-/* =========================
-   Preview lookup (iTunes)
+/* ==================   Preview lookup (iTunes)
 ========================= */
 
 let lastPreviewError = null;   // "network" | "nomatch" | null
@@ -5851,8 +5827,7 @@ window.playMusicFinderSong = function(song, queue = []) {
 
 
 
-/* =========================
-   Full song player (independent streaming sources)
+/* ==================   Full song player (independent streaming sources)
 ========================= */
 
 /* Album tracks use the same unified entry point as every other Play button */
@@ -6094,8 +6069,7 @@ function closeFullPlayer() {
 
 
 
-/* =========================
-   Shared account authentication
+/* ==================   Shared account authentication
 ========================= */
 function refreshAccountData() {
     renderHistory();
@@ -6376,8 +6350,7 @@ function showTelegramPanel(query, copied) {
 /* Download buttons are plain links to the bot chat (t.me/fmusbot?text=...), so Telegram opens natively on desktop and Android. */
 </script>
 <script>
-/* =========================
-   LANGUAGE SWITCHER (English / فارسی) - local translations, no external service
+/* ==================   LANGUAGE SWITCHER (English / فارسی) - local translations, no external service
 ========================= */
 (function () {
     const KEY = "musicFinderLang";
@@ -7112,8 +7085,7 @@ function showTelegramPanel(query, copied) {
 })();
 </script>
 <script>
-/* =========================
-   LYRICS SEARCH (search by a line of lyrics)
+/* ==================   LYRICS SEARCH (search by a line of lyrics)
    Backend: GET /lyrics/search?q=...  (Musixmatch metadata -> Apple Music tracks)
     Results are normal Apple Music track objects, so cards, Play, favorites and
    playlists all reuse the existing code. No lyric text is fetched or displayed.
@@ -7135,6 +7107,7 @@ function showTelegramPanel(query, copied) {
         query_too_short:  ["Type at least 3 characters from the lyrics.", "حداقل ۳ حرف از متن آهنگ را وارد کنید."],
         query_too_long:   ["That's too long. Use a single line (up to 200 characters).", "این متن خیلی طولانی است. یک خط (حداکثر ۲۰۰ حرف) بنویسید."],
         lyrics_not_configured: ["Lyrics search isn't set up on the server yet.", "جستجوی متن آهنگ هنوز روی سرور راه‌اندازی نشده است."],
+        lyrics_temporarily_disabled: ["Lyrics search is temporarily disabled. We'll bring it back when a new provider is ready.", "جستجوی متن آهنگ فعلاً غیرفعال است. پس از آماده‌شدن سرویس جدید دوباره فعال می‌شود."],
         lyrics_limit_reached:  ["The daily lyrics-search limit has been reached. Please try again later.", "سقف روزانه‌ی جستجوی متن آهنگ پر شده است. لطفاً بعداً دوباره تلاش کنید."],
         rate_limited:     ["Too many searches. Please wait a minute and try again.", "جستجوها زیاد بود. یک دقیقه صبر کنید و دوباره تلاش کنید."],
         lyrics_unavailable: ["The lyrics service is unavailable right now. Please try again shortly.", "سرویس متن آهنگ فعلاً در دسترس نیست. کمی بعد دوباره تلاش کنید."],
